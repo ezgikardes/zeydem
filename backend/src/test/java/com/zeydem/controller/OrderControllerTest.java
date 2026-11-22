@@ -1,0 +1,76 @@
+package com.zeydem.controller;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// POST /orders and GET /orders/{id}. The seed products: id 1 at 450.00, id 3 at 320.00.
+// @Transactional undoes every saved order when a test ends.
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class OrderControllerTest {
+
+    private static final String UUID_PATTERN =
+            "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
+
+    // The request carries no price: the server reads it from the product table
+    private static final String RIGHT_ORDER = """
+            {"customer": {"name": "Ayşe Yılmaz", "phone": "0532 123 45 67",
+                          "email": "ayse@ornek.com", "city": "Manisa",
+                          "district": "Yunusemre", "address": "Atatürk Mah. 12. Sok. No 3"},
+             "lines": [{"productId": 1, "quantity": 2},
+                       {"productId": 3, "quantity": 1}]}
+            """;
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Test
+    void placesAPaidOrderPricedFromTheProductTable() throws Exception {
+        MvcResult result = mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(RIGHT_ORDER))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(matchesPattern(UUID_PATTERN)))
+                .andExpect(jsonPath("$.number").isNumber())
+                // LENIENT: id and number change from run to run, so they are checked above
+                .andExpect(content().json("""
+                        {"status": "PAID",
+                         "lines": [
+                           {"name": "Natürel Sızma Zeytinyağı", "amount": 1, "unit": "L",
+                            "quantity": 2, "unitPrice": "450.00", "lineTotal": "900.00"},
+                           {"name": "Çiğ Badem", "amount": 500, "unit": "g",
+                            "quantity": 1, "unitPrice": "320.00", "lineTotal": "320.00"}],
+                         "total": "1220.00"}
+                        """, JsonCompareMode.LENIENT))
+                // The answer never carries the customer's details
+                .andExpect(jsonPath("$.customer").doesNotExist())
+                .andExpect(jsonPath("$.name").doesNotExist())
+                .andExpect(jsonPath("$.phone").doesNotExist())
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.address").doesNotExist())
+                .andReturn();
+
+        // Location points at the order just made
+        String id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+        assertThat(result.getResponse().getHeader("Location")).isEqualTo("/orders/" + id);
+    }
+}
