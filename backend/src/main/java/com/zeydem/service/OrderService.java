@@ -1,0 +1,83 @@
+package com.zeydem.service;
+
+import com.zeydem.domain.Order;
+import com.zeydem.domain.OrderLine;
+import com.zeydem.domain.OrderStatus;
+import com.zeydem.domain.Product;
+import com.zeydem.dto.CustomerRequest;
+import com.zeydem.dto.OrderLineRequest;
+import com.zeydem.dto.OrderLineResponse;
+import com.zeydem.dto.OrderResponse;
+import com.zeydem.dto.PlaceOrderRequest;
+import com.zeydem.repository.OrderRepository;
+import com.zeydem.repository.ProductRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final PaymentGateway paymentGateway;
+
+    // One transaction: the order is saved only if every step before it succeeded
+    @Transactional
+    public OrderResponse place(PlaceOrderRequest request) {
+        Order order = new Order();
+        BigDecimal total = BigDecimal.ZERO;
+        for (OrderLineRequest requested : request.lines()) {
+            Product product = productRepository.findById(requested.productId()).orElseThrow();
+            OrderLine line = toLine(product, requested.quantity());
+            line.setOrder(order);
+            order.getLines().add(line);
+            total = total.add(line.getLineTotal());
+        }
+
+        // switch to PAID (when ZEY-26 adds a refusal, this stops compiling)
+        OrderStatus status = switch (paymentGateway.pay(total)) {
+            case PAID -> OrderStatus.PAID;
+        };
+
+        CustomerRequest customer = request.customer();
+        order.setNumber(orderRepository.nextNumber());
+        order.setStatus(status);
+        order.setCustomerName(customer.name());
+        order.setPhone(customer.phone());
+        order.setEmail(customer.email());
+        order.setCity(customer.city());
+        order.setDistrict(customer.district());
+        order.setAddress(customer.address());
+        order.setTotal(total);
+        order.setCreatedAt(Instant.now());
+        return toResponse(orderRepository.save(order));
+    }
+
+    // The price comes from the product table, never from the request
+    private static OrderLine toLine(Product product, int quantity) {
+        OrderLine line = new OrderLine();
+        line.setProductId(product.getId());
+        line.setName(product.getName());
+        line.setAmount(product.getAmount());
+        line.setUnit(product.getUnit());
+        line.setQuantity(quantity);
+        line.setUnitPrice(product.getPrice());
+        line.setLineTotal(product.getPrice().multiply(BigDecimal.valueOf(quantity)));
+        return line;
+    }
+
+    private static OrderResponse toResponse(Order order) {
+        return new OrderResponse(order.getId(), order.getNumber(), order.getStatus().name(),
+                order.getLines().stream()
+                        .map(line -> new OrderLineResponse(line.getName(), line.getAmount(),
+                                line.getUnit(), line.getQuantity(), line.getUnitPrice(),
+                                line.getLineTotal()))
+                        .toList(),
+                order.getTotal());
+    }
+}

@@ -11,3 +11,6 @@ INSERT INTO products (id, slug, name, photo_url, price, amount, unit, descriptio
      320.00, 500, 'g',
      'Bahçemizden toplanan, kavrulmamış ve tuzsuz çiğ badem. 500 gramlık paket.')
 ON CONFLICT (id) DO NOTHING;
+
+-- Order numbers start at 1001
+CREATE SEQUENCE IF NOT EXISTS order_number_seq START WITH 1001;
