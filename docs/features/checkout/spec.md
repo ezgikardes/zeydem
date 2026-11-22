@@ -315,7 +315,7 @@ sequenceDiagram
     C->>B: presses "Siparişi tamamla"
     B->>B: deliveryErrors(details)
     alt a field is wrong
-        B-->>C: every message shown, focus on the first wrong field; nothing sent
+        B-->>C: every message shown, focus on the first wrong field, nothing sent
     else every field is right
         B-->>C: button disabled, "Gönderiliyor…"
         B->>A: placeOrder(details, lines)
@@ -333,7 +333,7 @@ sequenceDiagram
         else 400, 500 or no answer
             O-->>A: ProblemDetail, or a timeout
             A-->>B: { ok: false }
-            B-->>C: general error message; the cart and the form stay
+            B-->>C: general error message, the cart and the form stay
         end
     end
 ```
