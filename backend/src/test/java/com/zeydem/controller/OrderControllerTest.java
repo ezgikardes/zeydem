@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// POST /orders and GET /orders/{id}. The seed products: id 1 at 450.00, id 3 at 320.00.
+// POST /orders and GET /orders/{id}.
 // @Transactional undoes every saved order when a test ends.
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -53,9 +53,7 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.number").isNumber())
                 .andReturn();
 
-        // id and number change from run to run, so they are read from the answer and then
-        // compared with everything else. STRICT: no field more or less, so no customer
-        // details either. (LENIENT matched the lines by amount and took 1 and 1.00 as different.)
+        // id and number change from run to run, so they are read from the answer and compared with everything else.
         String body = result.getResponse().getContentAsString();
         String id = JsonPath.read(body, "$.id");
         Integer number = JsonPath.read(body, "$.number");
@@ -71,5 +69,22 @@ class OrderControllerTest {
 
         // Location points at the order just made
         assertThat(result.getResponse().getHeader("Location")).isEqualTo("/orders/" + id);
+    }
+
+    @Test
+    void numbersTwoOrdersInARow() throws Exception {
+        Integer first = placeRightOrderAndReadNumber();
+        Integer second = placeRightOrderAndReadNumber();
+
+        assertThat(second).isEqualTo(first + 1);
+    }
+
+    private Integer placeRightOrderAndReadNumber() throws Exception {
+        String body = mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(RIGHT_ORDER))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.number");
     }
 }
