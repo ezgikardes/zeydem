@@ -51,26 +51,25 @@ class OrderControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(matchesPattern(UUID_PATTERN)))
                 .andExpect(jsonPath("$.number").isNumber())
-                // LENIENT: id and number change from run to run, so they are checked above
-                .andExpect(content().json("""
-                        {"status": "PAID",
-                         "lines": [
-                           {"name": "Natürel Sızma Zeytinyağı", "amount": 1, "unit": "L",
-                            "quantity": 2, "unitPrice": "450.00", "lineTotal": "900.00"},
-                           {"name": "Çiğ Badem", "amount": 500, "unit": "g",
-                            "quantity": 1, "unitPrice": "320.00", "lineTotal": "320.00"}],
-                         "total": "1220.00"}
-                        """, JsonCompareMode.LENIENT))
-                // The answer never carries the customer's details
-                .andExpect(jsonPath("$.customer").doesNotExist())
-                .andExpect(jsonPath("$.name").doesNotExist())
-                .andExpect(jsonPath("$.phone").doesNotExist())
-                .andExpect(jsonPath("$.email").doesNotExist())
-                .andExpect(jsonPath("$.address").doesNotExist())
                 .andReturn();
 
+        // id and number change from run to run, so they are read from the answer and then
+        // compared with everything else. STRICT: no field more or less, so no customer
+        // details either. (LENIENT matched the lines by amount and took 1 and 1.00 as different.)
+        String body = result.getResponse().getContentAsString();
+        String id = JsonPath.read(body, "$.id");
+        Integer number = JsonPath.read(body, "$.number");
+        content().json("""
+                {"id": "%s", "number": %d, "status": "PAID",
+                 "lines": [
+                   {"name": "Natürel Sızma Zeytinyağı", "amount": 1, "unit": "L",
+                    "quantity": 2, "unitPrice": "450.00", "lineTotal": "900.00"},
+                   {"name": "Çiğ Badem", "amount": 500, "unit": "g",
+                    "quantity": 1, "unitPrice": "320.00", "lineTotal": "320.00"}],
+                 "total": "1220.00"}
+                """.formatted(id, number), JsonCompareMode.STRICT).match(result);
+
         // Location points at the order just made
-        String id = JsonPath.read(result.getResponse().getContentAsString(), "$.id");
         assertThat(result.getResponse().getHeader("Location")).isEqualTo("/orders/" + id);
     }
 }
