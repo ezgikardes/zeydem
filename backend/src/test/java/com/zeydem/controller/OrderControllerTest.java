@@ -2,6 +2,8 @@ package com.zeydem.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -94,6 +96,19 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(content().json(placed, JsonCompareMode.STRICT));
+    }
+
+    // A random UUID, an order number, and something that is not a UUID at all
+    @ParameterizedTest
+    @ValueSource(strings = {"3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34", "1001", "zeytin"})
+    void answers404AsProblemDetailForAnUnknownOrder(String id) throws Exception {
+        mockMvc.perform(get("/orders/" + id))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.instance").value("/orders/" + id))
+                .andExpect(jsonPath("$.detail").doesNotExist());
     }
 
     private Integer placeRightOrderAndReadNumber() throws Exception {
