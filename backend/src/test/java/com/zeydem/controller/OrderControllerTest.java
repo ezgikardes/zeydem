@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -53,7 +54,7 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.number").isNumber())
                 .andReturn();
 
-        // id and number change from run to run, so they are read from the answer and compared with everything else.
+        // id and number change from run to run, so they are read from the answer
         String body = result.getResponse().getContentAsString();
         String id = JsonPath.read(body, "$.id");
         Integer number = JsonPath.read(body, "$.number");
@@ -77,6 +78,22 @@ class OrderControllerTest {
         Integer second = placeRightOrderAndReadNumber();
 
         assertThat(second).isEqualTo(first + 1);
+    }
+
+    // The confirmation page reads the order again, so a reload shows the same thing
+    @Test
+    void readsAPlacedOrderBackWithTheSameAnswer() throws Exception {
+        String placed = mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(RIGHT_ORDER))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(placed, "$.id");
+
+        // STRICT against the POST answer: same fields, same values, still no customer details
+        mockMvc.perform(get("/orders/" + id))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().json(placed, JsonCompareMode.STRICT));
     }
 
     private Integer placeRightOrderAndReadNumber() throws Exception {
