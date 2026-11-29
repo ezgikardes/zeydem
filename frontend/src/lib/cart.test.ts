@@ -222,3 +222,12 @@ describe("totals", () => {
     expect(cartTotal([])).toBe(0);
   });
 });
+
+// ZEY-25: after a placed order the cart starts again
+describe("clear", () => {
+  it("empties the cart", () => {
+    const lines = cartReducer([], { type: "add", product: oil, quantity: 2 });
+
+    expect(cartReducer(lines, { type: "clear" })).toEqual([]);
+  });
+});

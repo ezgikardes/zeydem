@@ -12,7 +12,8 @@ export type CartAction =
   | { type: "add"; product: Product; quantity: number }
   | { type: "load"; lines: CartLine[] }
   | { type: "setQuantity"; id: number; quantity: number }
-  | { type: "remove"; id: number };
+  | { type: "remove"; id: number }
+  | { type: "clear" };
 
 export function cartCount(lines: CartLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
