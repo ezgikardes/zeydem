@@ -40,6 +40,11 @@ export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
     return lines.map((line) => (line.id === id ? { ...line, quantity } : line));
   }
 
+  // After a placed order (ZEY-25)
+  if (action.type === "clear") {
+    return [];
+  }
+
   if (action.type === "remove") {
     return lines.filter((line) => line.id !== action.id);
   }

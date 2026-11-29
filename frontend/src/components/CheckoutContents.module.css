@@ -45,3 +45,31 @@
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Primary button, as "Sepete ekle": --bg on --brand (design system); full width under the summary. */
+.complete {
+  width: 100%;
+  height: 50px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--bg);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.complete:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.complete:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.alert {
+  margin: 12px 0 0;
+  color: var(--error);
+}
