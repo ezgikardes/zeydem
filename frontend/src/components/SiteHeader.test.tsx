@@ -16,4 +16,12 @@ describe("SiteHeader", () => {
     // An image, not the name as text
     expect(within(home).getByRole("img", { name: "Zeydem" })).toBeInTheDocument();
   });
+
+  it("links to Zeytinyağı and Badem", () => {
+    render(<SiteHeader />, { wrapper: CartProvider });
+
+    expect(screen.getByRole("link", { name: "Ürünler" })).toHaveAttribute("href", "/urunler");
+    expect(screen.getByRole("link", { name: "Zeytinyağı" })).toHaveAttribute("href", "/zeytinyagi");
+    expect(screen.getByRole("link", { name: "Badem" })).toHaveAttribute("href", "/badem");
+  });
 });
