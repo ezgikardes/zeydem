@@ -264,6 +264,21 @@ class OrderControllerTest {
         assertThat(orderRepository.count()).isEqualTo(ordersBefore);
     }
 
+    // A client that sends more than the contract asks for changes nothing
+    @Test
+    void ignoresAPriceSentWithALine() throws Exception {
+        String order = RIGHT_ORDER.replace(
+                "{\"productId\": 1, \"quantity\": 2}",
+                "{\"productId\": 1, \"quantity\": 2, \"price\": \"1.00\"}");
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(order))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].unitPrice").value("450.00"))
+                .andExpect(jsonPath("$.total").value("1220.00"));
+    }
+
     private String withPhone(String phone) {
         return RIGHT_ORDER.replace("\"phone\": \"0532 123 45 67\"", "\"phone\": \"" + phone + "\"");
     }
