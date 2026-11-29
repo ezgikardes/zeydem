@@ -1,0 +1,11 @@
+.link {
+  display: block;
+  width: fit-content;
+  margin: 32px auto 80px;
+  padding: 12px 28px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+}

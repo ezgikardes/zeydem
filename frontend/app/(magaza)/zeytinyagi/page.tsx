@@ -1,3 +1,17 @@
+import Link from "next/link";
+import Features from "../../../src/components/Features";
+import Tips from "../../../src/components/Tips";
+import styles from "./page.module.css";
+
+// Information only; the products themselves are on /urunler.
 export default function OliveOilPage() {
-  return null;
+  return (
+    <main>
+      <Features />
+      <Tips />
+      <Link href="/urunler" className={styles.link}>
+        Zeytinyağlarımızı gör
+      </Link>
+    </main>
+  );
 }
