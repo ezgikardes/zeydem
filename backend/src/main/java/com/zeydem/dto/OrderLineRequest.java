@@ -1,4 +1,7 @@
 package com.zeydem.dto;
 
-public record OrderLineRequest(Long productId, Integer quantity) {
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+
+public record OrderLineRequest(Long productId, @Min(1) @Max(10) Integer quantity) {
 }
