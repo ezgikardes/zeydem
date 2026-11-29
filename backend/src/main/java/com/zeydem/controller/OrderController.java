@@ -1,6 +1,8 @@
 package com.zeydem.controller;
 
 import com.zeydem.dto.OrderResponse;
+import com.zeydem.dto.PaymentRequest;
+import com.zeydem.dto.PaymentResponse;
 import com.zeydem.dto.PlaceOrderRequest;
 import com.zeydem.dto.PlacedOrderResponse;
 import com.zeydem.service.OrderService;
@@ -31,5 +33,11 @@ public class OrderController {
     @GetMapping("/orders/{id}")
     public OrderResponse getOrder(@PathVariable String id) {
         return orderService.getOrder(id);
+    }
+
+    // Called by the Next.js server when iyzico sends the customer back
+    @PostMapping("/payments")
+    public PaymentResponse confirmPayment(@Valid @RequestBody PaymentRequest request) {
+        return orderService.confirm(request.token());
     }
 }

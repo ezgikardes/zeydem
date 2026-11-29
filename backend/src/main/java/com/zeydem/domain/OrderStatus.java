@@ -1,6 +1,7 @@
 package com.zeydem.domain;
 
-// ZEY-41 adds the state before payment.
+// PENDING until the backend has read the payment's success from iyzico itself.
 public enum OrderStatus {
+    PENDING,
     PAID
 }

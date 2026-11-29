@@ -22,3 +22,13 @@ spring:
       mode: always
       # Read the Turkish letters right whatever the server's default encoding is.
       encoding: UTF-8
+
+# iyzico's sandbox. The keys come from .env locally and from Render live; never from git.
+iyzico:
+  api-key: ${IYZICO_API_KEY:}
+  secret-key: ${IYZICO_SECRET_KEY:}
+  base-url: ${IYZICO_BASE_URL:https://sandbox-api.iyzipay.com}
+
+# The shop's address: iyzico sends the customer back to SITE_URL/odeme/sonuc
+site:
+  url: ${SITE_URL:http://localhost:3000}
