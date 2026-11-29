@@ -6,7 +6,7 @@
 
 The online shop of a family farm in Manisa, Türkiye, that sells olive oil and almonds. Today the
 farm sells only by phone and WhatsApp to people who already know it; this shop lets a new customer
-see the products and prices, fill a cart and, later, order and pay. Live: https://zeydem.vercel.app
+see the products and prices, fill a cart, order and pay. Live: https://zeydem.vercel.app
 
 ![The product list at /urunler: two olive oils and the almonds, with prices](docs/screenshot-products.png)
 
@@ -16,8 +16,9 @@ see the products and prices, fill a cart and, later, order and pay. Live: https:
 - **Java 17** (Maven comes with the repo as `./mvnw`)
 - **PostgreSQL 16 or newer**, running on `localhost:5432`
 
-No accounts or API keys are needed to run it locally. Vercel, Render and Neon are used only for
-the live site.
+Paying needs a free iyzico sandbox account (https://sandbox-merchant.iyzipay.com): its API key
+and secret key are under Ayarlar → Firma Ayarları. No money is ever taken. Vercel, Render and
+Neon are used only for the live site.
 
 ## How to run it
 
@@ -31,10 +32,14 @@ the live site.
    CREATE DATABASE zeydem_test OWNER zeydem;
    ```
 
-2. Give the backend the password. The file is ignored by git.
+2. Give the backend the password and the iyzico sandbox keys. The file is ignored by git.
 
    ```bash
-   echo "DB_PASSWORD=choose-a-password" > backend/.env
+   cat > backend/.env <<'END'
+   DB_PASSWORD=choose-a-password
+   IYZICO_API_KEY=sandbox-...
+   IYZICO_SECRET_KEY=sandbox-...
+   END
    ```
 
 3. Start the backend. It creates the tables and adds three sample products on its first start.
@@ -65,6 +70,9 @@ the live site.
   http://localhost:3000/sepet shows the line and the total.
 - **Ödemeye geç** on the cart page opens the delivery form and the order summary; leaving a field
   empty or wrong shows its message under it.
+- **Siparişi tamamla** opens iyzico's payment page. With the test card `5528790000000008` (any
+  future date, CVC `123`) it comes back to **Siparişiniz alındı** with the order number, and the
+  cart is empty.
 - If the page says **Ürünler şu an yüklenemedi.**, the frontend cannot reach the backend: check that
   step 3 is still running and that `frontend/.env.local` has the right address.
 - The tests pass: `./mvnw test` in `backend/` and `npm test` in `frontend/`.
@@ -73,8 +81,8 @@ the live site.
 
 - **The home page does not lead to the shop.** http://localhost:3000 is still the earlier landing
   page and its links stay on the page; open `/urunler` directly. Fixed by ZEY-34 and ZEY-35.
-- **An order cannot be placed yet.** The checkout page stops at the delivery form: there is no
-  button to send it and no payment (ZEY-25, in progress). The producers have no order list yet
+- **A payment that fails is handled only in its simplest form.** A refused card stays on iyzico's
+  page; no answer or a late answer from iyzico is ZEY-26. The producers have no order list yet
   (F4 in `docs/plan.md`).
 - **Stock is not checked:** every product can be added to the cart (ZEY-19).
 - **An unknown product address shows the loading error** ("Ürünler şu an yüklenemedi."), not a

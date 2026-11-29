@@ -2,6 +2,7 @@ package com.zeydem.controller;
 
 import com.zeydem.service.OrderNotFoundException;
 import com.zeydem.service.ProductNotFoundException;
+import com.zeydem.service.UnknownPaymentException;
 import com.zeydem.service.UnknownProductException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -43,6 +44,12 @@ public class ProblemDetailHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UnknownProductException.class)
     public ProblemDetail handleUnknownProduct(UnknownProductException exception) {
         return badRequestNaming(List.of("lines[" + exception.line() + "].productId"));
+    }
+
+    // A token the provider does not know, or one for an order that is not ours
+    @ExceptionHandler(UnknownPaymentException.class)
+    public ProblemDetail handleUnknownPayment() {
+        return badRequestNaming(List.of("token"));
     }
 
     private ProblemDetail badRequestNaming(List<String> fields) {

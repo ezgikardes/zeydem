@@ -9,7 +9,9 @@ import com.zeydem.dto.MobilePhoneValidator;
 import com.zeydem.dto.OrderLineRequest;
 import com.zeydem.dto.OrderLineResponse;
 import com.zeydem.dto.OrderResponse;
+import com.zeydem.dto.PaymentResponse;
 import com.zeydem.dto.PlaceOrderRequest;
+import com.zeydem.dto.PlacedOrderResponse;
 import com.zeydem.repository.OrderRepository;
 import com.zeydem.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +30,9 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final PaymentGateway paymentGateway;
 
-    // One transaction: the order is saved only if every step before it succeeded
+    // One transaction: if iyzico cannot start the payment, the order is not saved either
     @Transactional
-    public OrderResponse place(PlaceOrderRequest request) {
+    public PlacedOrderResponse place(PlaceOrderRequest request) {
         Order order = new Order();
         BigDecimal total = BigDecimal.ZERO;
         for (int i = 0; i < request.lines().size(); i++) {
@@ -44,14 +46,9 @@ public class OrderService {
             total = total.add(line.getLineTotal());
         }
 
-        // switch to PAID (when ZEY-26 adds a refusal, this stops compiling)
-        OrderStatus status = switch (paymentGateway.pay(total)) {
-            case PAID -> OrderStatus.PAID;
-        };
-
         CustomerRequest customer = request.customer();
         order.setNumber(orderRepository.nextNumber());
-        order.setStatus(status);
+        order.setStatus(OrderStatus.PENDING);
         order.setCustomerName(customer.name());
         order.setPhone(MobilePhoneValidator.normalize(customer.phone()));
         order.setEmail(customer.email());
@@ -60,7 +57,28 @@ public class OrderService {
         order.setAddress(customer.address());
         order.setTotal(total);
         order.setCreatedAt(Instant.now());
-        return toResponse(orderRepository.save(order));
+        // Saved first: the payment is started with the order's id
+        Order saved = orderRepository.save(order);
+
+        String paymentPageUrl = paymentGateway.start(toPaymentStart(saved));
+        OrderResponse placed = toResponse(saved);
+        return new PlacedOrderResponse(placed.id(), placed.number(), placed.status(),
+                placed.lines(), placed.total(), paymentPageUrl);
+    }
+
+    // The result comes from the provider, never from the callback. Asked twice, the same answer.
+    @Transactional
+    public PaymentResponse confirm(String token) {
+        PaymentConfirmation confirmation = paymentGateway.confirm(token);
+        Order order = orderRepository.findById(confirmation.orderId())
+                .orElseThrow(() -> new UnknownPaymentException(token));
+        // A switch expression: a new PaymentResult does not compile until it is handled here
+        OrderStatus status = switch (confirmation.result()) {
+            case PAID -> OrderStatus.PAID;
+            case REFUSED -> order.getStatus();
+        };
+        order.setStatus(status);
+        return new PaymentResponse(order.getId(), status.name());
     }
 
     // something that is not a UUID cannot be an order
@@ -87,6 +105,16 @@ public class OrderService {
         line.setUnitPrice(product.getPrice());
         line.setLineTotal(product.getPrice().multiply(BigDecimal.valueOf(quantity)));
         return line;
+    }
+
+    private static PaymentStart toPaymentStart(Order order) {
+        return new PaymentStart(order.getId(), order.getTotal(),
+                new PaymentStart.Buyer(order.getCustomerName(), order.getPhone(), order.getEmail(),
+                        order.getCity(), order.getDistrict(), order.getAddress()),
+                order.getLines().stream()
+                        .map(line -> new PaymentStart.Item(line.getProductId(), line.getName(),
+                                line.getLineTotal()))
+                        .toList());
     }
 
     private static OrderResponse toResponse(Order order) {

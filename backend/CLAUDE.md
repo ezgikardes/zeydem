@@ -21,14 +21,18 @@ The Spring Boot service. Repo-wide rules are in `../CLAUDE.md`; the choices behi
   message.
 - **Prices are `BigDecimal`**, `NUMERIC(10,2)` in the database, a string in JSON. Never `double`.
 - **Secrets stay out of git.** Locally they are in `backend/.env` (ignored); live they are
-  Render environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
+  Render environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `IYZICO_API_KEY`,
+  `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL`, `SITE_URL`).
+- **The tests never call iyzico.** They run in the `test` profile, where `FakePaymentGateway`
+  (in `src/test`) stands in; `IyzicoGateway` runs in every other profile. Its log lines carry
+  only the order id and iyzico's error code, never the customer's or the card's details.
 
 ## Shape
 
 ```
 src/main/java/com/zeydem/
   controller/       HTTP endpoints and the ProblemDetail handler
-  payment/          what is behind PaymentGateway: the fake that always pays (iyzico in ZEY-41)
+  payment/          what is behind PaymentGateway: IyzicoGateway (iyzipay-java, the sandbox)
   service/          the work; turns entities into DTOs inside a transaction
   repository/       Spring Data interfaces
   domain/           JPA entities
@@ -58,6 +62,9 @@ Run them inside `backend/`.
   existing column: such a change is made by hand, locally and on Neon.
 - `data.sql` inserts with `ON CONFLICT (id) DO NOTHING`. Editing a sample row in it later does not
   change a row that already exists; change it in the database too.
+- **A new value in an enum column** is refused by the check Hibernate created with the column
+  (`orders_status_check`), and `ddl-auto` does not change it. Replace the check by hand on every
+  database, as for `PENDING` in `docs/features/checkout/spec.md`, "Recorded sandbox answer".
 - **A new required column on a table that has rows** cannot be added by Hibernate: it only logs a
   warning, and then the seed fails. Add it by hand on every database (`zeydem`, `zeydem_test`,
   Neon): the column as nullable, fill the rows, then `NOT NULL`. On Neon the `NOT NULL` step waits

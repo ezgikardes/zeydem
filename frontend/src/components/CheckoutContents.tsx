@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { placeOrder } from "../../app/(magaza)/odeme/actions";
 import { deliveryErrors, EMPTY_DELIVERY, type DeliveryDetails } from "../lib/delivery";
+import { goTo } from "../lib/navigate";
 import { useCart } from "./CartProvider";
 import DeliveryForm from "./DeliveryForm";
 import OrderSummary from "./OrderSummary";
@@ -17,9 +17,9 @@ const FIELD_ORDER: FieldName[] = ["name", "phone", "email", "city", "district", 
 
 const FORM_ID = "delivery-form";
 
-export default function CheckoutContents() {
-  const { lines, loaded, clear } = useCart();
-  const router = useRouter();
+// paymentFailed: back from iyzico without a payment; the cart is still here
+export default function CheckoutContents({ paymentFailed = false }: { paymentFailed?: boolean }) {
+  const { lines, loaded } = useCart();
   // Kept in memory only: personal details are never saved in the browser
   const [details, setDetails] = useState<DeliveryDetails>(EMPTY_DELIVERY);
   const [left, setLeft] = useState<Set<FieldName>>(new Set());
@@ -53,9 +53,8 @@ export default function CheckoutContents() {
     ).catch(() => ({ ok: false }) as const);
 
     if (answer.ok) {
-      // The button stays disabled until the confirmation page opens
-      clear();
-      router.push(`/siparis/${answer.id}`);
+      // The cart stays: it is emptied only once the payment is confirmed
+      goTo(answer.paymentPageUrl);
     } else {
       setFailed(true);
       setSending(false);
@@ -88,6 +87,9 @@ export default function CheckoutContents() {
           />
           <div>
             <OrderSummary lines={lines} />
+            <p className={styles.note}>
+              Bu bir deneme sitesidir; ödeme alınmaz. iyzico test kartlarıyla deneyebilirsiniz.
+            </p>
             {/* form= ties the button to the delivery form, though it sits under the summary */}
             <button
               type="submit"
@@ -101,6 +103,14 @@ export default function CheckoutContents() {
                 role="alert"
                 className={styles.alert}>
                 Siparişiniz alınamadı. Lütfen biraz sonra tekrar deneyin.
+              </p>
+            )}
+            {paymentFailed && (
+              <p
+                role="alert"
+                className={styles.alert}>
+                Ödeme tamamlanamadı. Kartınız onaylanmadı ya da bir sorun oldu; lütfen tekrar
+                deneyin.
               </p>
             )}
           </div>

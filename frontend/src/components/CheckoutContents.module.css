@@ -73,3 +73,9 @@
   margin: 12px 0 0;
   color: var(--error);
 }
+
+.note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--sage-deep);
+}

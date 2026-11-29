@@ -17,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -58,7 +59,7 @@ class OrderControllerTest {
     OrderRepository orderRepository;
 
     @Test
-    void placesAPaidOrderPricedFromTheProductTable() throws Exception {
+    void placesAPendingOrderPricedFromTheProductTableAndAnswersItsPaymentPage() throws Exception {
         MvcResult result = mockMvc.perform(post("/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(RIGHT_ORDER))
@@ -73,14 +74,15 @@ class OrderControllerTest {
         String id = JsonPath.read(body, "$.id");
         Integer number = JsonPath.read(body, "$.number");
         content().json("""
-                {"id": "%s", "number": %d, "status": "PAID",
+                {"id": "%s", "number": %d, "status": "PENDING",
                  "lines": [
                    {"name": "Natürel Sızma Zeytinyağı", "amount": 1, "unit": "L",
                     "quantity": 2, "unitPrice": "450.00", "lineTotal": "900.00"},
                    {"name": "Çiğ Badem", "amount": 500, "unit": "g",
                     "quantity": 1, "unitPrice": "320.00", "lineTotal": "320.00"}],
-                 "total": "1220.00"}
-                """.formatted(id, number), JsonCompareMode.STRICT).match(result);
+                 "total": "1220.00",
+                 "paymentPageUrl": "https://pay.test/%s"}
+                """.formatted(id, number, id), JsonCompareMode.STRICT).match(result);
 
         // Location points at the order just made
         assertThat(result.getResponse().getHeader("Location")).isEqualTo("/orders/" + id);
@@ -103,11 +105,13 @@ class OrderControllerTest {
                 .andReturn().getResponse().getContentAsString();
         String id = JsonPath.read(placed, "$.id");
 
-        // STRICT against the POST answer: same fields, same values, still no customer details
+        // STRICT against the POST answer without its payment page: same fields, same values,
+        // still no customer details
+        String withoutPaymentPage = JsonPath.parse(placed).delete("$.paymentPageUrl").jsonString();
         mockMvc.perform(get("/orders/" + id))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(content().json(placed, JsonCompareMode.STRICT));
+                .andExpect(content().json(withoutPaymentPage, JsonCompareMode.STRICT));
     }
 
     // A random UUID, an order number, and something that is not a UUID at all
@@ -281,6 +285,78 @@ class OrderControllerTest {
 
     private String withPhone(String phone) {
         return RIGHT_ORDER.replace("\"phone\": \"0532 123 45 67\"", "\"phone\": \"" + phone + "\"");
+    }
+
+    // ZEY-41: the Next.js server confirms a payment that came back from iyzico.
+    @Test
+    void confirmsAPaidPaymentAndTheOrderBecomesPaid() throws Exception {
+        String id = placeRightOrderAndReadId();
+
+        confirm("paid:" + id)
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"id": "%s", "status": "PAID"}
+                        """.formatted(id), JsonCompareMode.STRICT));
+
+        mockMvc.perform(get("/orders/" + id))
+                .andExpect(jsonPath("$.status").value("PAID"));
+    }
+
+    // A reload of the callback page sends the same token again
+    @Test
+    void confirmsTheSamePaymentTwiceWithTheSameAnswer() throws Exception {
+        String id = placeRightOrderAndReadId();
+        String paid = """
+                {"id": "%s", "status": "PAID"}
+                """.formatted(id);
+
+        confirm("paid:" + id).andExpect(content().json(paid, JsonCompareMode.STRICT));
+        confirm("paid:" + id)
+                .andExpect(status().isOk())
+                .andExpect(content().json(paid, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void leavesARefusedOrderPending() throws Exception {
+        String id = placeRightOrderAndReadId();
+
+        confirm("refused:" + id)
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"id": "%s", "status": "PENDING"}
+                        """.formatted(id), JsonCompareMode.STRICT));
+
+        mockMvc.perform(get("/orders/" + id))
+                .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    // Empty, only spaces, or a token the payment provider does not know
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "not-a-token"})
+    void answers400NamingTheTokenItCannotUse(String token) throws Exception {
+        confirm(token)
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/payments",
+                         "errors": [{"field": "token"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    private ResultActions confirm(String token) throws Exception {
+        return mockMvc.perform(post("/payments")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"token": "%s"}
+                        """.formatted(token)));
+    }
+
+    private String placeRightOrderAndReadId() throws Exception {
+        String body = mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(RIGHT_ORDER))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
     }
 
     private Integer placeRightOrderAndReadNumber() throws Exception {
