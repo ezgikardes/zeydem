@@ -187,6 +187,38 @@ class OrderControllerTest {
                         """, JsonCompareMode.STRICT));
     }
 
+    @Test
+    void answers400ForAnOrderWithoutLines() throws Exception {
+        String order = RIGHT_ORDER.replaceFirst("(?s)\"lines\": \\[.*\\]", "\"lines\": []");
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(order))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "lines"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    // A quantity is 1 to 10
+    @ParameterizedTest
+    @ValueSource(ints = {0, 11})
+    void answers400ForAQuantityOutsideOneToTen(int quantity) throws Exception {
+        String order = RIGHT_ORDER.replace(
+                "{\"productId\": 1, \"quantity\": 2}",
+                "{\"productId\": 1, \"quantity\": " + quantity + "}");
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(order))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "lines[0].quantity"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
     private String withPhone(String phone) {
         return RIGHT_ORDER.replace("\"phone\": \"0532 123 45 67\"", "\"phone\": \"" + phone + "\"");
     }
