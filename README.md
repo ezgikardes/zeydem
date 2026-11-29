@@ -79,8 +79,8 @@ Neon are used only for the live site.
 
 ## What it does not do yet
 
-- **The home page is still the earlier landing page**, about olive oil only; its buttons lead to
-  the shop. The new home page with the almonds is ZEY-34.
+- **The almond page is a placeholder**, and the home page's hero is still the earlier one with a
+  new title; products cannot be filtered by kind yet.
 - **A payment that fails is handled only in its simplest form.** A refused card stays on iyzico's
   page; no answer or a late answer from iyzico is ZEY-26. The producers have no order list yet
   (F4 in `docs/plan.md`).

@@ -1,5 +1,6 @@
 /* Colours and fonts of docs/features/design/design-system.md.
-   On a class, not :root, so the home page keeps its own --brand until ZEY-34. */
+   On a class that the (magaza) layout puts around every page; inside it they override
+   index.css's :root colours. */
 .design-system {
   --ink: #2a211a;
   --brand: #4a3524;
