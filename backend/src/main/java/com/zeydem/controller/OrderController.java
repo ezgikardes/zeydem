@@ -2,6 +2,7 @@ package com.zeydem.controller;
 
 import com.zeydem.dto.OrderResponse;
 import com.zeydem.dto.PlaceOrderRequest;
+import com.zeydem.dto.PlacedOrderResponse;
 import com.zeydem.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +22,9 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping("/orders")
-    public ResponseEntity<OrderResponse> placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
-        OrderResponse order = orderService.place(request);
+    public ResponseEntity<PlacedOrderResponse> placeOrder(
+            @Valid @RequestBody PlaceOrderRequest request) {
+        PlacedOrderResponse order = orderService.place(request);
         return ResponseEntity.created(URI.create("/orders/" + order.id())).body(order);
     }
 

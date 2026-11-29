@@ -10,6 +10,7 @@ import com.zeydem.dto.OrderLineRequest;
 import com.zeydem.dto.OrderLineResponse;
 import com.zeydem.dto.OrderResponse;
 import com.zeydem.dto.PlaceOrderRequest;
+import com.zeydem.dto.PlacedOrderResponse;
 import com.zeydem.repository.OrderRepository;
 import com.zeydem.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class OrderService {
 
     // One transaction: the order is saved only if every step before it succeeded
     @Transactional
-    public OrderResponse place(PlaceOrderRequest request) {
+    public PlacedOrderResponse place(PlaceOrderRequest request) {
         Order order = new Order();
         BigDecimal total = BigDecimal.ZERO;
         for (int i = 0; i < request.lines().size(); i++) {
@@ -44,10 +45,8 @@ public class OrderService {
             total = total.add(line.getLineTotal());
         }
 
-        // switch to PAID (when ZEY-26 adds a refusal, this stops compiling)
-        OrderStatus status = switch (paymentGateway.pay(total)) {
-            case PAID -> OrderStatus.PAID;
-        };
+        // Skeleton so the ZEY-41 tests compile; the payment is started in the feat commit
+        OrderStatus status = OrderStatus.PAID;
 
         CustomerRequest customer = request.customer();
         order.setNumber(orderRepository.nextNumber());
@@ -60,7 +59,7 @@ public class OrderService {
         order.setAddress(customer.address());
         order.setTotal(total);
         order.setCreatedAt(Instant.now());
-        return toResponse(orderRepository.save(order));
+        return new PlacedOrderResponse(orderRepository.save(order).getId());
     }
 
     // something that is not a UUID cannot be an order
