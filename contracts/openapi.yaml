@@ -84,12 +84,13 @@ paths:
 
   /orders:
     post:
-      summary: Place an order and pay for it
+      summary: Place an order and start its payment
       description: >
-        Saves the order and takes the payment. The request names products and quantities but
-        never prices: the backend reads each price from the product table and works out the line
-        totals and the total itself (decisions/005-prices.md). The frontend checks the fields
-        first, so a 400 here is a guard, not the usual way a customer learns of a mistake.
+        Saves the order as PENDING and starts its payment at iyzico. The request names products
+        and quantities but never prices: the backend reads each price from the product table and
+        works out the line totals and the total itself (decisions/005-prices.md). The frontend
+        checks the fields first, so a 400 here is a guard, not the usual way a customer learns of
+        a mistake. If iyzico cannot start the payment, the answer is 500 and nothing is saved.
       operationId: placeOrder
       requestBody:
         required: true
@@ -112,7 +113,7 @@ paths:
                   quantity: 1
       responses:
         '201':
-          description: The order is saved and paid.
+          description: The order is saved, PENDING, and the customer can pay on paymentPageUrl.
           headers:
             Location:
               description: The order's own address, /orders/{id}.
@@ -121,11 +122,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Order'
+                $ref: '#/components/schemas/PlacedOrder'
               example:
                 id: 3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34
                 number: 1042
-                status: PAID
+                status: PENDING
                 lines:
                   - name: Natürel Sızma Zeytinyağı
                     amount: 1
@@ -140,8 +141,58 @@ paths:
                     unitPrice: '320.00'
                     lineTotal: '320.00'
                 total: '1220.00'
+                paymentPageUrl: https://sandbox-cpp.iyzipay.com?token=…
         '400':
           $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /payments:
+    post:
+      summary: Confirm a payment that came back from iyzico
+      description: >
+        Called by the Next.js server with the token iyzico sent to the site's callback. The
+        backend reads the result from iyzico itself; the callback's own data is not trusted. The
+        order becomes PAID once, however many times this is asked.
+      operationId: confirmPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  description: The token iyzico posted to the callback.
+      responses:
+        '200':
+          description: >
+            The order and its status after the payment: PAID when iyzico says SUCCESS, PENDING
+            when the card was refused.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, status]
+                properties:
+                  id:
+                    $ref: '#/components/schemas/Order/properties/id'
+                  status:
+                    $ref: '#/components/schemas/Order/properties/status'
+              example:
+                id: 3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34
+                status: PAID
+        '400':
+          description: The token is empty, or iyzico does not know it; errors names token.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -324,8 +375,10 @@ components:
             confused with the project's ticket keys.
         status:
           type: string
-          enum: [PAID]
-          description: Only PAID for now; ZEY-41 adds the state before payment.
+          enum: [PENDING, PAID]
+          description: >
+            PENDING from the moment the order is saved until iyzico's payment is confirmed; it
+            stays PENDING when the card is refused.
         lines:
           type: array
           minItems: 1
@@ -333,6 +386,30 @@ components:
             $ref: '#/components/schemas/OrderLine'
         total:
           $ref: '#/components/schemas/Product/properties/price'
+
+    PlacedOrder:
+      type: object
+      additionalProperties: false
+      description: >
+        The answer to POST /orders: every field of Order, plus iyzico's payment page. Written out
+        in full, not built with allOf, because additionalProperties false on Order would refuse
+        the extra field.
+      required: [id, number, status, lines, total, paymentPageUrl]
+      properties:
+        id:
+          $ref: '#/components/schemas/Order/properties/id'
+        number:
+          $ref: '#/components/schemas/Order/properties/number'
+        status:
+          $ref: '#/components/schemas/Order/properties/status'
+        lines:
+          $ref: '#/components/schemas/Order/properties/lines'
+        total:
+          $ref: '#/components/schemas/Order/properties/total'
+        paymentPageUrl:
+          type: string
+          format: uri
+          description: iyzico's hosted payment page for this order; the browser goes there.
 
     OrderLine:
       type: object
