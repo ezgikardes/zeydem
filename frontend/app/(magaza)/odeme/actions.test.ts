@@ -24,16 +24,21 @@ beforeEach(() => {
 });
 
 describe("placeOrder", () => {
-  it("sends the order to the backend and answers the new order's id", async () => {
+  it("sends the order to the backend and answers iyzico's payment page", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       status: 201,
-      json: async () => ({ id: "3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34", number: 1001 }),
+      json: async () => ({
+        id: "3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34",
+        number: 1001,
+        status: "PENDING",
+        paymentPageUrl: "https://sandbox-cpp.iyzipay.com?token=abc",
+      }),
     });
 
     const answer = await placeOrder(details, lines);
 
-    expect(answer).toEqual({ ok: true, id: "3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34" });
+    expect(answer).toEqual({ ok: true, paymentPageUrl: "https://sandbox-cpp.iyzipay.com?token=abc" });
     expect(fetchMock).toHaveBeenCalledWith("http://backend.test/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

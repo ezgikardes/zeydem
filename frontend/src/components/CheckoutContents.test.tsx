@@ -4,14 +4,15 @@ import CartProvider from "./CartProvider";
 import type { CartLine } from "../lib/cart";
 import { CART_KEY } from "../lib/cartStorage";
 import { placeOrder } from "../../app/(magaza)/odeme/actions";
+import { goTo } from "../lib/navigate";
 
 // The Server Action is replaced by a test double: no backend, and each test says what it answers
 jest.mock("../../app/(magaza)/odeme/actions", () => ({ placeOrder: jest.fn() }));
 const placeOrderMock = placeOrder as jest.MockedFunction<typeof placeOrder>;
 
-// The router is Next.js's; the test only needs to see where it was sent
-const mockPush = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
+// Leaving the site for iyzico's page: jsdom cannot navigate, so the test only records where
+jest.mock("../lib/navigate", () => ({ goTo: jest.fn() }));
+const goToMock = goTo as jest.MockedFunction<typeof goTo>;
 
 // The three-line cart of ZEY-20, so the totals can be compared with the cart page
 const threeLines: CartLine[] = [
@@ -58,11 +59,11 @@ const fields: [string, string][] = [
 ];
 
 // Saves the cart a visitor added, then opens the page
-function renderCheckout(lines: CartLine[]) {
+function renderCheckout(lines: CartLine[], paymentFailed = false) {
   localStorage.setItem(CART_KEY, JSON.stringify(lines));
   render(
     <CartProvider>
-      <CheckoutContents />
+      <CheckoutContents paymentFailed={paymentFailed} />
     </CartProvider>,
   );
 }
@@ -70,7 +71,7 @@ function renderCheckout(lines: CartLine[]) {
 beforeEach(() => {
   localStorage.clear();
   placeOrderMock.mockReset();
-  mockPush.mockReset();
+  goToMock.mockReset();
 });
 
 // Types a value into every field; "changes" replaces some of them
@@ -263,17 +264,21 @@ describe("the complete button", () => {
     expect(placeOrderMock).toHaveBeenCalledTimes(1);
   });
 
-  it("empties the cart and goes to the confirmation page when the order is placed", async () => {
-    placeOrderMock.mockResolvedValue({ ok: true, id: "3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34" });
+  // ZEY-41: the cart is emptied only once the payment is confirmed, on the confirmation page
+  it("goes to iyzico's payment page and keeps the cart when the order is placed", async () => {
+    placeOrderMock.mockResolvedValue({
+      ok: true,
+      paymentPageUrl: "https://sandbox-cpp.iyzipay.com?token=abc",
+    });
     renderCheckout(threeLines);
     fillFields();
 
     pressComplete();
 
     await waitFor(() =>
-      expect(mockPush).toHaveBeenCalledWith("/siparis/3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34"),
+      expect(goToMock).toHaveBeenCalledWith("https://sandbox-cpp.iyzipay.com?token=abc"),
     );
-    expect(savedCart()).toEqual([]);
+    expect(savedCart()).toHaveLength(3);
   });
 
   it("shows the message and keeps the cart and the fields when the order fails", async () => {
@@ -291,6 +296,35 @@ describe("the complete button", () => {
     for (const [label, typed] of fields) {
       expect(screen.getByLabelText(label)).toHaveValue(typed);
     }
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(goToMock).not.toHaveBeenCalled();
+  });
+});
+
+// ZEY-41
+describe("the payment", () => {
+  it("says this is a test site where no money is taken", () => {
+    renderCheckout(threeLines);
+
+    expect(
+      screen.getByText(
+        "Bu bir deneme sitesidir; ödeme alınmaz. iyzico test kartlarıyla deneyebilirsiniz.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  // /odeme?odeme=basarisiz, after iyzico refused the card
+  it("shows the payment message and keeps the cart when the payment failed", () => {
+    renderCheckout(threeLines, true);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Ödeme tamamlanamadı. Kartınız onaylanmadı ya da bir sorun oldu; lütfen tekrar deneyin.",
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("shows no payment message on a normal visit", () => {
+    renderCheckout(threeLines);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

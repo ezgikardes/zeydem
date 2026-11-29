@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { placeOrder } from "../../app/(magaza)/odeme/actions";
 import { deliveryErrors, EMPTY_DELIVERY, type DeliveryDetails } from "../lib/delivery";
@@ -17,9 +16,10 @@ const FIELD_ORDER: FieldName[] = ["name", "phone", "email", "city", "district", 
 
 const FORM_ID = "delivery-form";
 
-export default function CheckoutContents() {
+// Skeleton prop so the ZEY-41 tests compile; used in the feat commit
+export default function CheckoutContents({ paymentFailed = false }: { paymentFailed?: boolean }) {
+  void paymentFailed;
   const { lines, loaded, clear } = useCart();
-  const router = useRouter();
   // Kept in memory only: personal details are never saved in the browser
   const [details, setDetails] = useState<DeliveryDetails>(EMPTY_DELIVERY);
   const [left, setLeft] = useState<Set<FieldName>>(new Set());
@@ -53,9 +53,8 @@ export default function CheckoutContents() {
     ).catch(() => ({ ok: false }) as const);
 
     if (answer.ok) {
-      // The button stays disabled until the confirmation page opens
-      clear();
-      router.push(`/siparis/${answer.id}`);
+      // Skeleton: the feat commit sends the customer to iyzico's page
+      void clear;
     } else {
       setFailed(true);
       setSending(false);

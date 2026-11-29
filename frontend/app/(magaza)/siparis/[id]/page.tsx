@@ -20,7 +20,11 @@ type Order = {
   total: string;
 };
 
-type Props = { params: Promise<{ id: string }> };
+// searchParams: skeleton so the ZEY-41 tests compile; used in the feat commit
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ yeni?: string }>;
+};
 
 // Runs on the server, on every visit, so a reload or a shared link shows the same order
 export default async function OrderPage({ params }: Props) {
