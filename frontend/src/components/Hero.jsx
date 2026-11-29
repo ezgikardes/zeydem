@@ -1,3 +1,4 @@
+import Link from "next/link"
 import hero from "../assets/hero-images/hero.png"
 
 function Hero() {
@@ -16,8 +17,8 @@ function Hero() {
 
 
                     <div className="hero-actions">
-                        <a href="#satinal" className="btn">Hemen al</a>
-                        <a href="#hakkimizda" className="btn outline">Daha fazla bilgi</a>
+                        <Link href="/urunler" className="btn">Hemen al</Link>
+                        <a href="#features" className="btn outline">Daha fazla bilgi</a>
                     </div>
                 </div>
 

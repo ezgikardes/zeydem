@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import logo from "../assets/logos/zeydem-logo.png";
 import { useCart } from "./CartProvider";
 import styles from "./SiteHeader.module.css";
 
@@ -9,8 +10,9 @@ export default function SiteHeader() {
 
   return (
     <header className={styles.header}>
+      {/* The home page's logo, so every page carries the same mark */}
       <Link className={styles.brand} href="/">
-        Zeydem
+        <img className={styles.logo} src={logo.src} alt="Zeydem" />
       </Link>
       <nav className={styles.nav} aria-label="Ana menü">
         <Link className={styles.link} href="/urunler">

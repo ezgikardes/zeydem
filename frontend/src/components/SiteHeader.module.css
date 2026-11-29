@@ -9,11 +9,14 @@
 }
 
 .brand {
-  font-family: var(--font-display), serif;
-  font-size: 26px;
-  font-weight: 600;
-  color: var(--brand);
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.logo {
+  display: block;
+  height: 40px;
+  width: auto;
 }
 
 .nav {
