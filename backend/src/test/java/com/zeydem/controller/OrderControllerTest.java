@@ -15,9 +15,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -133,12 +130,12 @@ class OrderControllerTest {
                         .content(order))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.title").value("Bad Request"))
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.instance").value("/orders"))
-                .andExpect(jsonPath("$.detail").doesNotExist())
-                // Only the field's path, nothing else: the frontend writes the message
-                .andExpect(jsonPath("$.errors").value(List.of(Map.of("field", "customer." + field))));
+                // STRICT: no detail, and errors holds only the field's path; the frontend
+                // writes the message
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "customer.%s"}]}
+                        """.formatted(field), JsonCompareMode.STRICT));
     }
 
     private Integer placeRightOrderAndReadNumber() throws Exception {
