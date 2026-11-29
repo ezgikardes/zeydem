@@ -24,6 +24,7 @@ flowchart TD
     repository["repository<br/>Spring Data interfaces"]
     domain["domain<br/>JPA entities"]
     dto["dto<br/>the shape of each answer"]
+    payment["payment<br/>what is behind PaymentGateway"]
 
     controller --> service
     controller --> dto
@@ -31,6 +32,7 @@ flowchart TD
     service --> repository
     service --> domain
     repository --> domain
+    payment --> service
 ```
 
 - A controller calls only services. It never sees a repository or an entity.
@@ -39,6 +41,10 @@ flowchart TD
   controller and the service use them, so they belong to neither. A DTO depends on nothing in
   the other layers; it is the shape of the HTTP answer, written as a record.
 - The one handler that turns every error into a `ProblemDetail` lives in `controller`.
+- **The payment seam (ZEY-25):** `PaymentGateway`, the interface the order needs, lives in
+  `service`, because the side that uses it owns it. What is behind it (the fake that always pays,
+  iyzico in ZEY-41) lives in `payment`, which may reach into `service` to implement it. Nothing
+  reaches into `payment`, so `OrderService` cannot know which provider takes the money.
 - An ArchUnit test checks the arrows. A class that breaks one turns the build red and is named
   in the failure.
 
