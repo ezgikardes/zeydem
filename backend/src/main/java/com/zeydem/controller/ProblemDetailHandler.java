@@ -1,5 +1,6 @@
 package com.zeydem.controller;
 
+import com.zeydem.service.OrderNotFoundException;
 import com.zeydem.service.ProductNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -13,8 +14,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ProblemDetailHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(ProductNotFoundException.class)
-    public ProblemDetail handleProductNotFound() {
+    // Not logged: an unknown slug or id is an expected answer, not a failure
+    @ExceptionHandler({ProductNotFoundException.class, OrderNotFoundException.class})
+    public ProblemDetail handleNotFound() {
         return ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
     }
 

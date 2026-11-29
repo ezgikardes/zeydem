@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,7 +26,7 @@ public class OrderController {
     }
 
     @GetMapping("/orders/{id}")
-    public OrderResponse getOrder(@PathVariable UUID id) {
+    public OrderResponse getOrder(@PathVariable String id) {
         return orderService.getOrder(id);
     }
 }

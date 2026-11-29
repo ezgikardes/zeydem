@@ -59,9 +59,17 @@ public class OrderService {
         return toResponse(orderRepository.save(order));
     }
 
+    // something that is not a UUID cannot be an order
     @Transactional(readOnly = true)
-    public OrderResponse getOrder(UUID id) {
-        return toResponse(orderRepository.findById(id).orElseThrow());
+    public OrderResponse getOrder(String id) {
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(id);
+        } catch (IllegalArgumentException notAUuid) {
+            throw new OrderNotFoundException(id);
+        }
+        return toResponse(orderRepository.findById(uuid)
+                .orElseThrow(() -> new OrderNotFoundException(id)));
     }
 
     // The price comes from the product table, never from the request
