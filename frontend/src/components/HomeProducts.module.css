@@ -1,0 +1,37 @@
+/* The home page's width (index.css), so the products line up with the hero and the testimonials */
+.section {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 64px var(--side-gap);
+}
+
+.title {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 32px;
+}
+
+.failed {
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.text {
+  margin: 0 0 16px;
+  color: var(--sage-deep);
+}
+
+.link {
+  display: inline-block;
+  padding: 12px 28px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+}

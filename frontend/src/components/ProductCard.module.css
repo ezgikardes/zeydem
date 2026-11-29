@@ -12,8 +12,11 @@
   outline-offset: 3px;
 }
 
+/* As on the first Zeydem site: the card lifts and casts a shadow under the pointer */
 .link:hover .card {
   border-color: var(--sage);
+  transform: translateY(-12px);
+  box-shadow: var(--shadow);
 }
 
 .card {
@@ -24,6 +27,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
+  transition: transform 0.3s, box-shadow 0.3s;
 }
 
 /* A square box, so photos of different shapes line up. */

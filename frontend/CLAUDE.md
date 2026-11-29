@@ -12,7 +12,9 @@ The Next.js site. Repo-wide rules are in `../CLAUDE.md`.
   the result down as props. `BACKEND_URL` has no `NEXT_PUBLIC_` prefix, so it never reaches the
   browser. Locally it lives in `.env.local` (`BACKEND_URL=http://localhost:8080`, ignored by git).
 - **Colours come from the design tokens.** `src/styles/tokens.css` defines them on the
-  `.design-system` class, not on `:root`, so the home page keeps its own `--brand` until ZEY-34.
+  `.design-system` class, which the `(magaza)` layout puts around every page. `src/index.css`
+  still holds the moved home sections' global classes (hero, section-title, btn) and its own
+  `:root` colours; inside `.design-system` the tokens win.
   Components use `var(--…)` and never write a colour value; their styles are CSS Modules.
 - **Tests sit next to the code** they test (`format.ts` / `format.test.ts`).
 - **The cart lives in the browser.** `CartProvider` in the root layout holds it; components read
@@ -27,10 +29,14 @@ The Next.js site. Repo-wide rules are in `../CLAUDE.md`.
 ## Shape
 
 ```
-app/                Next.js entry: layout.tsx (HTML shell, holds the CartProvider) and page.tsx
-                    (the home page)
-app/(magaza)/       the shop pages; layout.tsx sets the design system, the fonts and the header
+app/                Next.js entry: layout.tsx (HTML shell, holds the CartProvider, imports
+                    index.css)
+app/(magaza)/       every page; layout.tsx sets the design system, the fonts and the header
                     (SiteHeader). The folder name is not part of the URL
+  page.tsx          the home page: Hero, the products (fetched; a failure shows only in that
+                    section), Testimonials
+  zeytinyagi/       the olive oil page: Features and Tips, fetches nothing
+  badem/            the almond page: a placeholder for now
   urunler/          the product list: page.tsx fetches
   urunler/[slug]/   one product's page: page.tsx fetches the product named in the address
   sepet/            the cart page: fetches nothing, CartContents reads the cart
