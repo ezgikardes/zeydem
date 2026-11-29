@@ -18,6 +18,12 @@ export default function SiteHeader() {
         <Link className={styles.link} href="/urunler">
           Ürünler
         </Link>
+        <Link className={styles.link} href="/zeytinyagi">
+          Zeytinyağı
+        </Link>
+        <Link className={styles.link} href="/badem">
+          Badem
+        </Link>
         <Link className={styles.cart} href="/sepet">
           {`Sepet (${count})`}
         </Link>

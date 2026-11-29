@@ -8,7 +8,7 @@ function Hero() {
                 {/* Sol sütun: metin */}
                 <div>
                     <h1>
-                        Doğal Zeytinyağı, <br /> Özgün Tat. <br /> Doğrudan Çiftliğimizden.
+                        Doğal Zeytinyağı ve Badem. <br /> Doğrudan Çiftliğimizden.
                     </h1>
                     <p className="lead">
                         Düşük asitli ve soğuk sıkım gerçek natürel sızma zeytinyağı. Manisa’daki aile
@@ -18,7 +18,7 @@ function Hero() {
 
                     <div className="hero-actions">
                         <Link href="/urunler" className="btn">Hemen al</Link>
-                        <a href="#features" className="btn outline">Daha fazla bilgi</a>
+                        <Link href="/zeytinyagi" className="btn outline">Daha fazla bilgi</Link>
                     </div>
                 </div>
 
