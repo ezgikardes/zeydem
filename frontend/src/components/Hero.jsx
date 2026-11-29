@@ -11,7 +11,7 @@ function Hero() {
                         Doğal Zeytinyağı ve Badem. <br /> Doğrudan Çiftliğimizden.
                     </h1>
                     <p className="lead">
-                        Düşük asitli ve soğuk sıkım gerçek natürel sızma zeytinyağı. Manisa’daki aile
+                        Soğuk sıkım natürel sızma zeytinyağı ve çiğ badem. Manisa’daki aile
                         çiftliğimizden taptaze ve doğal haliyle kapınızda.
                     </p>
 
