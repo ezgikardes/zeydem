@@ -521,6 +521,9 @@ id 3 `320.00`):
 - **Given** the email `ayse@ornek` **Then** 400, `customer.email`.
 - **Given** no lines **Then** 400, `lines`; **given** a quantity of 0 or 11 **Then** 400,
   `lines[0].quantity`.
+- **Given** no `customer`, or a line without `productId` or without `quantity` **Then** 400,
+  `customer`, `lines[0].productId` or `lines[0].quantity`: the contract requires them, so a
+  missing one is a broken rule, not a 500.
 - **Given** product id 999 **Then** 400, `lines[0].productId`, and no order is saved.
 - **Given** a request with a `price` of `1.00` on a line **Then** 201 and the total is still the
   product table's: an unknown field is ignored (Spring's default), so a client that sends more
