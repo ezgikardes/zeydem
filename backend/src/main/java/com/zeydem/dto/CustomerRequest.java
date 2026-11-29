@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 // @NotBlank also refuses text that is only spaces, as the contract asks
 public record CustomerRequest(
         @NotBlank String name,
-        @NotBlank String phone,
+        @NotBlank @MobilePhone String phone,
         @NotBlank String email,
         @NotBlank String city,
         @NotBlank String district,

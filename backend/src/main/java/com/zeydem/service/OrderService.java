@@ -5,6 +5,7 @@ import com.zeydem.domain.OrderLine;
 import com.zeydem.domain.OrderStatus;
 import com.zeydem.domain.Product;
 import com.zeydem.dto.CustomerRequest;
+import com.zeydem.dto.MobilePhoneValidator;
 import com.zeydem.dto.OrderLineRequest;
 import com.zeydem.dto.OrderLineResponse;
 import com.zeydem.dto.OrderResponse;
@@ -49,7 +50,7 @@ public class OrderService {
         order.setNumber(orderRepository.nextNumber());
         order.setStatus(status);
         order.setCustomerName(customer.name());
-        order.setPhone(customer.phone());
+        order.setPhone(MobilePhoneValidator.normalize(customer.phone()));
         order.setEmail(customer.email());
         order.setCity(customer.city());
         order.setDistrict(customer.district());
