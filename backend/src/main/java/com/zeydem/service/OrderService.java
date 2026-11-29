@@ -33,8 +33,11 @@ public class OrderService {
     public OrderResponse place(PlaceOrderRequest request) {
         Order order = new Order();
         BigDecimal total = BigDecimal.ZERO;
-        for (OrderLineRequest requested : request.lines()) {
-            Product product = productRepository.findById(requested.productId()).orElseThrow();
+        for (int i = 0; i < request.lines().size(); i++) {
+            OrderLineRequest requested = request.lines().get(i);
+            int lineIndex = i;
+            Product product = productRepository.findById(requested.productId())
+                    .orElseThrow(() -> new UnknownProductException(lineIndex, requested.productId()));
             OrderLine line = toLine(product, requested.quantity());
             line.setOrder(order);
             order.getLines().add(line);

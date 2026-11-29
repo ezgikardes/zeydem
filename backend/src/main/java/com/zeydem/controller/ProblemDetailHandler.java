@@ -2,6 +2,7 @@ package com.zeydem.controller;
 
 import com.zeydem.service.OrderNotFoundException;
 import com.zeydem.service.ProductNotFoundException;
+import com.zeydem.service.UnknownProductException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -33,12 +34,21 @@ public class ProblemDetailHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        List<Map<String, String>> errors = exception.getFieldErrors().stream()
-                .map(error -> Map.of("field", error.getField()))
+        List<String> fields = exception.getFieldErrors().stream()
+                .map(error -> error.getField())
                 .toList();
-        problem.setProperty("errors", errors);
-        return ResponseEntity.badRequest().body(problem);
+        return ResponseEntity.badRequest().body(badRequestNaming(fields));
+    }
+
+    @ExceptionHandler(UnknownProductException.class)
+    public ProblemDetail handleUnknownProduct(UnknownProductException exception) {
+        return badRequestNaming(List.of("lines[" + exception.line() + "].productId"));
+    }
+
+    private ProblemDetail badRequestNaming(List<String> fields) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setProperty("errors", fields.stream().map(field -> Map.of("field", field)).toList());
+        return problem;
     }
 
     @ExceptionHandler(Exception.class)
