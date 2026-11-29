@@ -570,3 +570,189 @@ iyzico, the card field, "Ödeme yapılıyor…" (ZEY-41); a refused payment (ZEY
 (ZEY-27); sending the email (ZEY-40); Flyway; the producer's order list (F4); telling the customer
 which product was unknown; a warning when the cart's price differs from the server's; one shared
 summary component for the cart, checkout and confirmation pages (refactor candidate).
+
+# ZEY-41: The customer pays through iyzico with a test card
+
+Jira: ZEY-41 · GitHub: #46 · Sketch: `05-checkout.png`
+
+ZEY-25's fake payment is replaced by the iyzico sandbox behind the same `PaymentGateway`. The
+customer pays on iyzico's own payment page and comes back to the site; the card number never
+reaches Zeydem. The site says it is a test site: no money is taken.
+
+## Decisions
+
+- **iyzico's hosted payment page** (`paymentPageUrl`), not the card field embedded in `/odeme`
+  (`checkoutFormContent`): it needs no foreign script inside React. The embedded field is later.
+- **The callback comes to the Next.js server** (`POST /odeme/sonuc`), which asks the backend to
+  confirm it. The browser still never calls the backend, and the backend does not need to know
+  the site's address for redirects.
+- **A refused card leaves the order `PENDING`.** No new status; trying again places a new order.
+  The other failures (no answer, a late answer, a broken connection) are ZEY-26's.
+
+## What the iyzico documentation says
+
+The five questions, read before any code (Checkout Form, https://docs.iyzico.com/en/):
+
+1. **What can I ask for?** `POST /payment/iyzipos/checkoutform/initialize/auth/ecom` starts a
+   payment; `POST /payment/iyzipos/checkoutform/auth/ecom/detail` reads its result by token.
+2. **What do I have to send?** `price`, `paidPrice`, `currency`, `basketId`, `callbackUrl`,
+   `buyer` (id, name, surname, gsmNumber, email, identityNumber, registrationAddress, ip, city,
+   country), `shippingAddress` and `billingAddress` (contactName, city, country, address),
+   `basketItems` (id, name, category1, itemType, price). The basket items must add up to `price`.
+   Every request is signed with the API key and the secret key.
+3. **What comes back?** `status`, `token`, `paymentPageUrl`, `checkoutFormContent`,
+   `tokenExpireTime`, `signature`. The result call gives `paymentStatus` (`SUCCESS` or
+   `FAILURE`), `basketId`, `paidPrice`.
+4. **What happens when it fails?** `status: "failure"` with `errorCode`, `errorMessage`,
+   `errorGroup`, `errorName`. The documentation lists codes but does not say which ones a refused
+   card gives on the hosted page: found out by sending a request.
+5. **What are the limits?** Initialize: 8000 requests a minute; over it, `errorCode` 50000
+   "Request Limit Exceeded". The cost is not in the documentation.
+
+**What the documentation does not answer:** the exact failure for a refused test card, and the
+cost. A real sandbox request is recorded under "Recorded sandbox answer" once it is sent.
+
+## The payment flow
+
+```mermaid
+sequenceDiagram
+    actor C as Customer
+    participant B as CheckoutContents (browser)
+    participant N as Next.js server
+    participant O as Backend
+    participant I as iyzico (sandbox)
+
+    C->>B: presses "Siparişi tamamla", every field right
+    B->>N: placeOrder(details, lines)
+    N->>O: POST /orders
+    O->>O: prices, total, save the order PENDING
+    O->>I: initialize (basketId = order id, callbackUrl = SITE_URL/odeme/sonuc)
+    I-->>O: token, paymentPageUrl
+    O-->>N: 201 order (PENDING) and paymentPageUrl
+    N-->>B: { ok, paymentPageUrl }
+    B-->>C: goes to iyzico's page, the cart is kept
+    C->>I: card details (never through Zeydem)
+    I-->>C: back to SITE_URL/odeme/sonuc with the token (form POST)
+    C->>N: POST /odeme/sonuc token
+    N->>O: POST /payments {token}
+    O->>I: read the result by token
+    I-->>O: paymentStatus, basketId
+    alt SUCCESS
+        O->>O: the order becomes PAID (once, even if asked twice)
+        O-->>N: 200 {id, status: PAID}
+        N-->>C: 303 to /siparis/<id>?yeni=1, the cart is emptied there
+    else FAILURE, or the backend fails
+        O-->>N: 200 {id, status: PENDING}, or an error
+        N-->>C: 303 to /odeme?odeme=basarisiz, the message, the cart kept
+    end
+```
+
+## Interface: backend
+
+Contract (`contracts/openapi.yaml`):
+- `Order.status` is `PENDING` or `PAID`.
+- `POST /orders` answers 201 with the order (`PENDING`) and `paymentPageUrl`, iyzico's page.
+  If iyzico cannot start the payment, 500 and nothing is saved.
+- `POST /payments` with `{ token }`: asks iyzico for the result. 200 `{ id, status }`: `PAID`
+  when iyzico says `SUCCESS`, `PENDING` when it refused. 400 with `errors: [{ field: "token" }]`
+  for an empty token or one iyzico does not know. Asked twice, the order stays `PAID` and the
+  answer is the same.
+- `GET /orders/{id}` is unchanged; it may now answer a `PENDING` order.
+
+`PaymentGateway` becomes two steps:
+
+```java
+String start(PaymentStart start);              // iyzico's page for this order
+PaymentConfirmation confirm(String token);     // the order id and PAID or REFUSED
+```
+
+`PaymentStart` carries the order id, the total, the customer and each line's name, product id and
+line total. `PaymentResult` gains `REFUSED`; the service's `switch` must handle it. A token iyzico
+does not know is an `UnknownPaymentException` (400).
+
+`IyzicoGateway` (`payment` package, iyzipay-java 2.0.142, new dependency) builds the request:
+- `basketId` and `conversationId`: the order id. `callbackUrl`: `SITE_URL` + `/odeme/sonuc`.
+- `buyer`: name and surname split at the last space; `gsmNumber` as `+905xxxxxxxxx`;
+  `identityNumber` `11111111111` (accepted by the sandbox; a live account needs the real one);
+  `ip` a fixed address (the customer's is not passed through yet).
+- Both addresses from the delivery details; `basketItems`: one per line, `PHYSICAL`, category
+  "Gıda", price = the line total.
+- Settings: `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL`
+  (`https://sandbox-api.iyzipay.com`), `SITE_URL` (`http://localhost:3000` locally, the Vercel
+  address live). In `backend/.env` locally and in Render; never in git.
+
+The fake moves to the tests (`FakePaymentGateway`, profile `test`): `start` answers
+`https://pay.test/<order id>`; `confirm("paid:<id>")` is `PAID`, `confirm("refused:<id>")` is
+`REFUSED`, any other token is unknown. `IyzicoGateway` runs in every other profile.
+
+## Interface: frontend
+
+- `placeOrder` answers `{ ok: true, paymentPageUrl } | { ok: false }`.
+- `CheckoutContents`: on `ok`, `goTo(paymentPageUrl)` (`src/lib/navigate.ts`, a one-line wrapper of
+  `window.location.assign`, so tests can replace it). The cart is **not** emptied here.
+- A note above the button: "Bu bir deneme sitesidir; ödeme alınmaz. iyzico test kartlarıyla
+  deneyebilirsiniz."
+- `app/(magaza)/odeme/sonuc/route.ts`, `POST`: reads `token` from the form, calls
+  `POST ${BACKEND_URL}/payments`. `PAID` → 303 to `/siparis/<id>?yeni=1`; anything else (refused,
+  400, 500, no answer) → 303 to `/odeme?odeme=basarisiz`.
+- `/odeme?odeme=basarisiz`: `role="alert"`: "Ödeme tamamlanamadı. Kartınız onaylanmadı ya da bir
+  sorun oldu; lütfen tekrar deneyin." The cart is kept; the fields start empty again (they are
+  never saved).
+- `/siparis/[id]`: a `PENDING` order is not found (it is not "alındı" yet). With `?yeni=1` it
+  renders `ClearCart`, a small client component that empties the cart once.
+
+## Invariants
+
+- The card number never reaches the Next.js server or the backend.
+- An order is `PAID` only after the backend has read `SUCCESS` from iyzico itself; the callback's
+  own data is not trusted.
+- The cart is emptied only on the confirmation page of a paid order.
+
+## Failure modes
+
+- **Refused card:** `PENDING`, the message on `/odeme`, the cart kept.
+- **iyzico cannot start the payment** (wrong key, down): 500 on `POST /orders`, nothing saved;
+  the checkout shows ZEY-25's general message.
+- **The customer closes iyzico's page:** the order stays `PENDING`; nothing else happens.
+- **The same callback twice** (reload): the order is `PAID` once; the second answer is the same.
+
+## Known limits
+
+- `PENDING` orders that were never paid stay in the table; cleaning them up is later.
+- The buyer's IP is a fixed address and the identity number a sandbox one.
+- The fields are empty again after a refused payment.
+
+## Checks
+
+Backend, `OrderControllerTest` (the fake gateway):
+- **Given** a right request **When** `POST /orders` **Then** 201, status `PENDING`,
+  `paymentPageUrl` `https://pay.test/<id>`, and the rest as in ZEY-25.
+- **Given** a placed order **When** `POST /payments {token: "paid:<id>"}` **Then** 200
+  `{id, status: PAID}`, and `GET /orders/<id>` says `PAID`.
+- **Given** the same token twice **Then** both answers are `PAID` with the same id.
+- **Given** `refused:<id>` **Then** 200 `{id, status: PENDING}`, and the order stays `PENDING`.
+- **Given** an empty token, or one the gateway does not know **Then** 400, `errors` `token`.
+
+Backend, `OrderServiceTest` (`@MockitoBean`): the gateway's `start` gets the order's id and the
+total `900.00`.
+
+Frontend:
+- `placeOrder`: 201 → `{ ok: true, paymentPageUrl }`.
+- `CheckoutContents`: on `ok`, `goTo` got the page and the cart still has its lines; the test-site
+  note is shown; with the failed-payment prop, the alert is shown.
+- `odeme/sonuc/route.ts`: `PAID` → 303 to `/siparis/<id>?yeni=1`; `PENDING`, 400 or a rejected
+  fetch → 303 to `/odeme?odeme=basarisiz`.
+- `/siparis/[id]`: `PENDING` → not found; `?yeni=1` empties the saved cart.
+
+By hand, in the sandbox: one paid order with iyzico's success test card, one refused order with
+a refusing test card, locally and on the live site.
+
+## Recorded sandbox answer
+
+Filled in after the first real request: the fields sent, what came back, and what the
+documentation did not prepare for.
+
+## Out of scope
+
+No answer, a late answer, a broken connection (ZEY-26); the embedded card field; refunds,
+instalments; a live account; email (ZEY-40); cleaning up unpaid orders.
