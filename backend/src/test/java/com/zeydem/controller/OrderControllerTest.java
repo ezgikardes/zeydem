@@ -1,6 +1,8 @@
 package com.zeydem.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import com.zeydem.domain.Order;
+import com.zeydem.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -14,6 +16,8 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -45,6 +49,9 @@ class OrderControllerTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @Autowired
+    OrderRepository orderRepository;
 
     @Test
     void placesAPaidOrderPricedFromTheProductTable() throws Exception {
@@ -136,6 +143,38 @@ class OrderControllerTest {
                         {"title": "Bad Request", "status": 400, "instance": "/orders",
                          "errors": [{"field": "customer.%s"}]}
                         """.formatted(field), JsonCompareMode.STRICT));
+    }
+
+    // Only a mobile number is accepted
+    @Test
+    void answers400ForALandline() throws Exception {
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(withPhone("0212 123 45 67")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "customer.phone"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    // The three ways of writing a mobile number in the contract, with spaces, dashes and brackets.
+    @ParameterizedTest
+    @ValueSource(strings = {"+90 532 123 45 67", "532-123-45-67", "0 (532) 123 45 67"})
+    void savesTheMobileNumberIn05Form(String phone) throws Exception {
+        String body = mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(withPhone(phone)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(body, "$.id"));
+
+        assertThat(orderRepository.findById(id)).get()
+                .extracting(Order::getPhone).isEqualTo("05321234567");
+    }
+
+    private String withPhone(String phone) {
+        return RIGHT_ORDER.replace("\"phone\": \"0532 123 45 67\"", "\"phone\": \"" + phone + "\"");
     }
 
     private Integer placeRightOrderAndReadNumber() throws Exception {
