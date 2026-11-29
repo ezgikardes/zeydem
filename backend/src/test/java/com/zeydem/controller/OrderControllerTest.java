@@ -245,6 +245,25 @@ class OrderControllerTest {
                 arguments(RIGHT_ORDER.replace(firstLine, "{\"productId\": 1}"), "lines[0].quantity"));
     }
 
+    // Only the database knows which products exist, so this rule is the service's, not a Bean Validation one
+    @Test
+    void answers400ForAnUnknownProductAndSavesNothing() throws Exception {
+        long ordersBefore = orderRepository.count();
+        String order = RIGHT_ORDER.replace(
+                "{\"productId\": 1, \"quantity\": 2}", "{\"productId\": 999, \"quantity\": 2}");
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(order))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "lines[0].productId"}]}
+                        """, JsonCompareMode.STRICT));
+
+        assertThat(orderRepository.count()).isEqualTo(ordersBefore);
+    }
+
     private String withPhone(String phone) {
         return RIGHT_ORDER.replace("\"phone\": \"0532 123 45 67\"", "\"phone\": \"" + phone + "\"");
     }
