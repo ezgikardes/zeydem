@@ -79,8 +79,8 @@ Neon are used only for the live site.
 
 ## What it does not do yet
 
-- **The home page does not lead to the shop.** http://localhost:3000 is still the earlier landing
-  page and its links stay on the page; open `/urunler` directly. Fixed by ZEY-34 and ZEY-35.
+- **The home page is still the earlier landing page**, about olive oil only; its buttons lead to
+  the shop. The new home page with the almonds is ZEY-34.
 - **A payment that fails is handled only in its simplest form.** A refused card stays on iyzico's
   page; no answer or a late answer from iyzico is ZEY-26. The producers have no order list yet
   (F4 in `docs/plan.md`).
