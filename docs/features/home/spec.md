@@ -50,3 +50,81 @@ stay plain anchors.
 
 The new home page and its sections (ZEY-34); a contact section; the links in the home page's
 other sections.
+
+---
+
+# ZEY-34: The home page is about the whole farm, and olive oil has its own page
+
+Jira: ZEY-34 · GitHub: #50 · Sketch: `docs/features/design/sketches/01-home.png`
+
+The home page speaks only of olive oil, while the farm sells almonds too. Its sections move,
+unchanged, to the pages they belong to; the home page shows the products; every page has the same
+header. A first step: the farm's own hero, product categories and the almond page's content come
+after the deadline.
+
+## Decisions
+
+- **Sections move, they are not rewritten.** "Neden Zeydem natürel sızma zeytinyağı?"
+  (`Features`) and "İyi zeytinyağı neden önemli?" (`Tips`) move to `/zeytinyagi` as they are.
+- **The hero keeps its picture and layout**; only its title changes, to "Doğal Zeytinyağı ve
+  Badem. Doğrudan Çiftliğimizden." A new farm hero (the sketch's) is later.
+- **The home page shows the same cards as `/urunler`** (`ProductGrid`): a card opens the product's
+  page, where "Sepete ekle" is. No "Sepete ekle" on the cards yet.
+- **No category in the data.** `/zeytinyagi` holds information and a button to `/urunler`;
+  `/badem` is a placeholder. Filtering products by kind needs a `category` field: later.
+- **One header everywhere: `SiteHeader`**, with Ürünler, Zeytinyağı, Badem and the cart. The home
+  page's own `Header.jsx` is deleted.
+- **The home page joins the `(magaza)` group** (`app/(magaza)/page.tsx`), so the group's layout
+  gives every page the header, the fonts and the design tokens. The home sections' colours may
+  shift to the tokens' values; checked on screen.
+
+Approaches considered for the header: keeping two headers (nothing changes on screen, but the home
+page shows no cart while it shows products), or adding `SiteHeader` by hand to the home page
+outside the group (its colours stay, but the wrapping repeats on three pages). The group was chosen
+so the whole site opens through one layout.
+
+## Interface
+
+| Address | Content |
+|---|---|
+| `/` | `Hero` (new title), the products (`ProductGrid`), `Testimonials` |
+| `/zeytinyagi` | `Features`, `Tips`, then "Zeytinyağlarımızı gör" → `/urunler` |
+| `/badem` | Title "Badem", "Çiğ bademimiz yakında burada; şimdilik tüm ürünlerimize göz atabilirsiniz.", "Ürünleri gör" → `/urunler` |
+
+- `SiteHeader`: logo → `/`, Ürünler → `/urunler`, Zeytinyağı → `/zeytinyagi`, Badem → `/badem`,
+  Sepet (count) → `/sepet`.
+- `Hero`: "Hemen al" → `/urunler`, "Daha fazla bilgi" → `/zeytinyagi`.
+- The home page reads `GET /products` on the server on every visit, as `/urunler` does, and passes
+  the list to the products section as props.
+
+## Failure modes
+
+- **The backend does not answer or fails** (asleep past the time limit, 500): only the products
+  section shows "Ürünler şu an yüklenemedi." with a link to `/urunler`; the hero and the
+  testimonials still show. (Assistant's call: the whole home page should not become an error page
+  because of one section.)
+- **The backend is asleep:** the home page waits up to the time limit (`BACKEND_TIMEOUT_MS`), like
+  `/urunler`. Opening the site once before a demo wakes it.
+
+## Checks
+
+- **Given** the backend answers three products **When** `/` renders **Then** the hero title is
+  the new one, three product cards link to their pages, and the testimonials section is there.
+- **Given** the backend fails **When** `/` renders **Then** the products section says "Ürünler şu
+  an yüklenemedi." and the hero is still there.
+- **Given** `/zeytinyagi` **Then** it shows both olive oil sections and a link "Zeytinyağlarımızı
+  gör" to `/urunler`.
+- **Given** `/badem` **Then** it shows the placeholder sentence and a link "Ürünleri gör" to
+  `/urunler`.
+- **Given** any page **Then** the header links to Ürünler, Zeytinyağı, Badem and the cart.
+- **Given** the hero **Then** "Daha fazla bilgi" links to `/zeytinyagi`.
+
+## Must still work
+
+- The shop pages (`/urunler`, product pages, `/sepet`, `/odeme`, `/siparis`) and the cart count.
+- The sections look as before, apart from token colours; checked by hand on the Vercel preview.
+
+## Out of scope
+
+A new farm hero; a `category` field and product filtering; "Sepete ekle" on the cards; the almond
+page's content; a footer with contact details (ZEY-36).
