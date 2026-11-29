@@ -3,6 +3,7 @@ package com.zeydem.controller;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,9 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -109,6 +113,32 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.instance").value("/orders/" + id))
                 .andExpect(jsonPath("$.detail").doesNotExist());
+    }
+
+    // Text that is only spaces counts as empty 
+    @ParameterizedTest
+    @CsvSource({
+            "name, ''", "name, '   '",
+            "phone, ''", "phone, '   '",
+            "email, ''", "email, '   '",
+            "city, ''", "city, '   '",
+            "district, ''", "district, '   '",
+            "address, ''", "address, '   '"})
+    void answers400NamingAnEmptyCustomerField(String field, String blank) throws Exception {
+        String order = RIGHT_ORDER.replaceFirst(
+                "\"" + field + "\": \"[^\"]*\"", "\"" + field + "\": \"" + blank + "\"");
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(order))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.instance").value("/orders"))
+                .andExpect(jsonPath("$.detail").doesNotExist())
+                // Only the field's path, nothing else: the frontend writes the message
+                .andExpect(jsonPath("$.errors").value(List.of(Map.of("field", "customer." + field))));
     }
 
     private Integer placeRightOrderAndReadNumber() throws Exception {
