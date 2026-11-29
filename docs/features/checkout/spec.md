@@ -710,7 +710,9 @@ The fake moves to the tests (`FakePaymentGateway`, profile `test`): `start` answ
 
 ## Failure modes
 
-- **Refused card:** `PENDING`, the message on `/odeme`, the cart kept.
+- **Refused card:** iyzico's own page shows the refusal and lets the customer try another card;
+  the order stays `PENDING` and the cart is kept. If iyzico sends the customer back with a failed
+  payment, `/odeme` shows the message.
 - **iyzico cannot start the payment** (wrong key, down): 500 on `POST /orders`, nothing saved;
   the checkout shows ZEY-25's general message.
 - **The customer closes iyzico's page:** the order stays `PENDING`; nothing else happens.
@@ -749,8 +751,24 @@ a refusing test card, locally and on the live site.
 
 ## Recorded sandbox answer
 
-Filled in after the first real request: the fields sent, what came back, and what the
-documentation did not prepare for.
+Sent locally on 29 November 2026, with the sandbox keys.
+
+- **Calls:** `initialize` (start) and `detail` (the result by token), through iyzipay-java.
+- **Fields sent:** from the delivery details, the buyer and both addresses (name split at the
+  last space, phone as `+90…`); from the order, `price`, `paidPrice`, `basketId` (the order id) and
+  one `basketItems` entry per line. Not in our data, so fixed: `identityNumber` `11111111111` and
+  the buyer's IP.
+- **Success card** (`5528790000000008`): iyzico posted the token to `/odeme/sonuc`, `detail`
+  answered `SUCCESS` with our `basketId`, the order became `PAID` (number 1003), the confirmation
+  page opened and the cart was emptied.
+- **What the documentation did not prepare for:** a refused card (`4111111111111129`, "Kart limiti
+  yetersiz") does not come back to the site. iyzico shows the error on its own page, keeps the
+  customer there to try another card, and sends no callback. The order stays `PENDING`. The
+  site's own failure path (`/odeme?odeme=basarisiz`) was not seen; it is kept for a callback with
+  a failed payment (for example a failed 3D step), and is ZEY-26's to test.
+- **Data:** Hibernate had created `orders_status_check` allowing only `PAID`, and `ddl-auto`
+  does not change an existing check. It was replaced by hand on `zeydem`, `zeydem_test` and Neon:
+  `CHECK (status IN ('PENDING','PAID'))`.
 
 ## Out of scope
 
