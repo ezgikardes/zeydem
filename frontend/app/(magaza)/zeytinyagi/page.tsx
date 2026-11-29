@@ -9,9 +9,12 @@ export default function OliveOilPage() {
     <main>
       <Features />
       <Tips />
-      <Link href="/urunler" className={styles.link}>
-        Zeytinyağlarımızı gör
-      </Link>
+      {/* On the same white ground as the section above, so the button reads as its ending */}
+      <div className={styles.more}>
+        <Link href="/urunler" className={styles.link}>
+          Zeytinyağlarımızı gör
+        </Link>
+      </div>
     </main>
   );
 }
