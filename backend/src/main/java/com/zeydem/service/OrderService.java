@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -56,6 +57,11 @@ public class OrderService {
         order.setTotal(total);
         order.setCreatedAt(Instant.now());
         return toResponse(orderRepository.save(order));
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrder(UUID id) {
+        return toResponse(orderRepository.findById(id).orElseThrow());
     }
 
     // The price comes from the product table, never from the request

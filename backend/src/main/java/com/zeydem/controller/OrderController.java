@@ -5,11 +5,14 @@ import com.zeydem.dto.PlaceOrderRequest;
 import com.zeydem.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,5 +24,10 @@ public class OrderController {
     public ResponseEntity<OrderResponse> placeOrder(@RequestBody PlaceOrderRequest request) {
         OrderResponse order = orderService.place(request);
         return ResponseEntity.created(URI.create("/orders/" + order.id())).body(order);
+    }
+
+    @GetMapping("/orders/{id}")
+    public OrderResponse getOrder(@PathVariable UUID id) {
+        return orderService.getOrder(id);
     }
 }
