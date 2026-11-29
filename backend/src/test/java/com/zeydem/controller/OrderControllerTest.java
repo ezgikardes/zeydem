@@ -5,7 +5,9 @@ import com.zeydem.domain.Order;
 import com.zeydem.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,9 +20,11 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -217,6 +221,28 @@ class OrderControllerTest {
                         {"title": "Bad Request", "status": 400, "instance": "/orders",
                          "errors": [{"field": "lines[0].quantity"}]}
                         """, JsonCompareMode.STRICT));
+    }
+
+    // The contract requires these; a missing one is a broken rule, not a 500
+    @ParameterizedTest
+    @MethodSource("ordersWithAMissingPart")
+    void answers400NamingAMissingPart(String order, String field) throws Exception {
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(order))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "%s"}]}
+                        """.formatted(field), JsonCompareMode.STRICT));
+    }
+
+    static Stream<Arguments> ordersWithAMissingPart() {
+        String firstLine = "{\"productId\": 1, \"quantity\": 2}";
+        return Stream.of(
+                arguments(RIGHT_ORDER.replaceFirst("(?s)\"customer\": \\{.*?\\},", ""), "customer"),
+                arguments(RIGHT_ORDER.replace(firstLine, "{\"quantity\": 2}"), "lines[0].productId"),
+                arguments(RIGHT_ORDER.replace(firstLine, "{\"productId\": 1}"), "lines[0].quantity"));
     }
 
     private String withPhone(String phone) {
