@@ -20,6 +20,7 @@ type CartContextValue = {
   add: (product: Product, quantity: number) => void;
   setQuantity: (id: number, quantity: number) => void;
   remove: (id: number) => void;
+  clear: () => void;
 };
 
 // null until a CartProvider gives it a value
@@ -48,11 +49,13 @@ export default function CartProvider({ children }: { children: ReactNode }) {
 
   const remove = (id: number) => dispatch({ type: "remove", id });
 
+  const clear = () => dispatch({ type: "clear" });
+
   const count = cartCount(lines);
 
   return (
     <CartContext.Provider
-      value={{ lines, count, loaded, add, setQuantity, remove }}>
+      value={{ lines, count, loaded, add, setQuantity, remove, clear }}>
       {children}
     </CartContext.Provider>
   );

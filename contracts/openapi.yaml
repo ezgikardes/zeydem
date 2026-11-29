@@ -82,6 +82,97 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /orders:
+    post:
+      summary: Place an order and pay for it
+      description: >
+        Saves the order and takes the payment. The request names products and quantities but
+        never prices: the backend reads each price from the product table and works out the line
+        totals and the total itself (decisions/005-prices.md). The frontend checks the fields
+        first, so a 400 here is a guard, not the usual way a customer learns of a mistake.
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+            example:
+              customer:
+                name: Ayşe Yılmaz
+                phone: 0532 123 45 67
+                email: ayse@ornek.com
+                city: Manisa
+                district: Yunusemre
+                address: Atatürk Mah. 12. Sok. No 3
+              lines:
+                - productId: 1
+                  quantity: 2
+                - productId: 3
+                  quantity: 1
+      responses:
+        '201':
+          description: The order is saved and paid.
+          headers:
+            Location:
+              description: The order's own address, /orders/{id}.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: 3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34
+                number: 1042
+                status: PAID
+                lines:
+                  - name: Natürel Sızma Zeytinyağı
+                    amount: 1
+                    unit: L
+                    quantity: 2
+                    unitPrice: '450.00'
+                    lineTotal: '900.00'
+                  - name: Çiğ Badem
+                    amount: 500
+                    unit: g
+                    quantity: 1
+                    unitPrice: '320.00'
+                    lineTotal: '320.00'
+                total: '1220.00'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /orders/{id}:
+    get:
+      summary: One order, as the confirmation page shows it
+      description: >
+        The id is the order's UUID, which cannot be guessed; the sequential number is never
+        accepted here. The answer carries no name, phone, email or address, because anyone who
+        has the link can open it.
+      operationId: getOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The order's UUID. Something that is not a UUID is simply not found.
+          schema:
+            type: string
+          example: 3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   schemas:
     Product:
@@ -156,6 +247,116 @@ components:
         digits and single hyphens, made from the name and the size (naturel-sizma-zeytinyagi-1l).
         Stored, not computed, so correcting a name does not change the address.
 
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [customer, lines]
+      properties:
+        customer:
+          $ref: '#/components/schemas/Customer'
+        lines:
+          type: array
+          minItems: 1
+          description: The cart. A product appears at most once.
+          items:
+            type: object
+            additionalProperties: false
+            required: [productId, quantity]
+            properties:
+              productId:
+                $ref: '#/components/schemas/Product/properties/id'
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 10
+
+    Customer:
+      type: object
+      additionalProperties: false
+      description: >
+        The delivery details as the customer typed them. The rules are the same as on the
+        checkout form (docs/features/checkout/spec.md, ZEY-24); text that is only spaces counts
+        as empty.
+      required: [name, phone, email, city, district, address]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Full name.
+        phone:
+          type: string
+          minLength: 1
+          description: >
+            A Turkish mobile number. Once spaces, dashes and brackets are removed it is
+            5xxxxxxxxx, 05xxxxxxxxx or +905xxxxxxxxx.
+        email:
+          type: string
+          minLength: 1
+          description: No spaces, one "@", and at least one dot after it. Saved for ZEY-40.
+        city:
+          type: string
+          minLength: 1
+          description: Province (il), free text.
+        district:
+          type: string
+          minLength: 1
+          description: District (ilçe), free text.
+        address:
+          type: string
+          minLength: 1
+          description: Street address (açık adres).
+
+    Order:
+      type: object
+      additionalProperties: false
+      description: An order without the customer's details. Sent by both order endpoints.
+      required: [id, number, status, lines, total]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Used in the confirmation page's address; cannot be guessed.
+        number:
+          type: integer
+          format: int64
+          description: >
+            Sequential, shown to the customer ("Sipariş no: 1042"). No prefix: "ZEY-" would be
+            confused with the project's ticket keys.
+        status:
+          type: string
+          enum: [PAID]
+          description: Only PAID for now; ZEY-41 adds the state before payment.
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        total:
+          $ref: '#/components/schemas/Product/properties/price'
+
+    OrderLine:
+      type: object
+      additionalProperties: false
+      description: >
+        One product in the order, with the name and price it had when the order was placed.
+        A later change in the product table does not change a placed order.
+      required: [name, amount, unit, quantity, unitPrice, lineTotal]
+      properties:
+        name:
+          $ref: '#/components/schemas/Product/properties/name'
+        amount:
+          $ref: '#/components/schemas/Product/properties/amount'
+        unit:
+          $ref: '#/components/schemas/Product/properties/unit'
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+        unitPrice:
+          $ref: '#/components/schemas/Product/properties/price'
+        lineTotal:
+          $ref: '#/components/schemas/Product/properties/price'
+
     ProblemDetail:
       type: object
       additionalProperties: false
@@ -181,10 +382,42 @@ components:
         instance:
           type: string
           description: Optional. The path of the request that failed.
+        errors:
+          type: array
+          minItems: 1
+          description: >
+            Only on a 400 for a request body: every field that broke a rule. It names the field
+            and nothing else; the frontend writes the message the customer reads.
+          items:
+            type: object
+            additionalProperties: false
+            required: [field]
+            properties:
+              field:
+                type: string
+                description: >
+                  The field's path in the request: customer.phone, lines, lines[1].quantity.
+                  An unknown product is lines[i].productId.
 
   responses:
+    BadRequest:
+      description: >
+        The body is missing, is not JSON, or breaks a rule. When fields break a rule, errors
+        names each of them.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            title: Bad Request
+            status: 400
+            instance: /orders
+            errors:
+              - field: customer.phone
+              - field: lines[1].productId
+
     NotFound:
-      description: No product has this slug.
+      description: Nothing has this slug or id.
       content:
         application/problem+json:
           schema:

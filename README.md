@@ -8,6 +8,8 @@ The online shop of a family farm in Manisa, Türkiye, that sells olive oil and a
 farm sells only by phone and WhatsApp to people who already know it; this shop lets a new customer
 see the products and prices, fill a cart and, later, order and pay. Live: https://zeydem.vercel.app
 
+![The product list at /urunler: two olive oils and the almonds, with prices](docs/screenshot-products.png)
+
 ## Before you start
 
 - **Node.js 22 or newer**, with npm
@@ -61,6 +63,8 @@ the live site.
   Çiğ Badem, each with a photo and a price.
 - Clicking a card opens its page; **Sepete ekle** raises the count in the header, and
   http://localhost:3000/sepet shows the line and the total.
+- **Ödemeye geç** on the cart page opens the delivery form and the order summary; leaving a field
+  empty or wrong shows its message under it.
 - If the page says **Ürünler şu an yüklenemedi.**, the frontend cannot reach the backend: check that
   step 3 is still running and that `frontend/.env.local` has the right address.
 - The tests pass: `./mvnw test` in `backend/` and `npm test` in `frontend/`.
@@ -69,8 +73,9 @@ the live site.
 
 - **The home page does not lead to the shop.** http://localhost:3000 is still the earlier landing
   page and its links stay on the page; open `/urunler` directly. Fixed by ZEY-34 and ZEY-35.
-- **No checkout yet:** no order form, no payment, no order list for the producers. These are the
-  next features (F3, F4 in `docs/plan.md`).
+- **An order cannot be placed yet.** The checkout page stops at the delivery form: there is no
+  button to send it and no payment (ZEY-25, in progress). The producers have no order list yet
+  (F4 in `docs/plan.md`).
 - **Stock is not checked:** every product can be added to the cart (ZEY-19).
 - **An unknown product address shows the loading error** ("Ürünler şu an yüklenemedi."), not a
   "Ürün bulunamadı" page (ZEY-16).
@@ -79,13 +84,32 @@ the live site.
   it is waiting.
 - `frontend/package.json` asks for Node 26, but the site is developed and run on Node 22.
 
+## Where AI was used
+
+The whole project was built with an AI coding assistant (Claude Code). The working rules it
+follows are in [`CLAUDE.md`](CLAUDE.md): spec and contract first, then a failing test, then the
+smallest code that passes it. Each decision was offered as options with a recommendation; the
+choice stayed with me.
+
+**Most help:** setting up and choosing the tools I had not used before: where the database lives
+(PostgreSQL locally, Neon live), how the backend and frontend are deployed (Render, Vercel), and
+how CI checks every pull request.
+
+**Where I corrected it, and the rule that came out of it:**
+
+- It sometimes wrote short but tangled code. I asked for plainer code instead, and the rule
+  became: if a block needs more than a sentence to explain, it is the wrong solution here.
+- It sometimes wrote all the tests and all the code of a spec in one go. To review each step,
+  the rule became: one failing test, then the code that makes it pass, each in its own commit.
+
 ## Where the decisions live
 
 - Architecture decision records: [`decisions/`](decisions/), for example
   [003 Java backend](decisions/003-java-backend.md), [004 layers](decisions/004-layers.md),
   [005 prices](decisions/005-prices.md), [006 CI](decisions/006-ci.md)
 - Feature specs: [product list](docs/features/product-list/spec.md),
-  [product detail](docs/features/product-detail/spec.md), [cart](docs/features/cart/spec.md)
+  [product detail](docs/features/product-detail/spec.md), [cart](docs/features/cart/spec.md),
+  [checkout](docs/features/checkout/spec.md)
 - The API contract between frontend and backend: [`contracts/openapi.yaml`](contracts/openapi.yaml)
 - The MVP plan: [`docs/plan.md`](docs/plan.md); the live plan is in Jira project `ZEY`
 

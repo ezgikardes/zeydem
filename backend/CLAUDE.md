@@ -6,14 +6,19 @@ The Spring Boot service. Repo-wide rules are in `../CLAUDE.md`; the choices behi
 ## Rules
 
 - **Layers call one way:** controller → service → repository → domain; controller and service
-  may use `dto`. `LayerRulesTest` (ArchUnit) fails when a class breaks this.
+  may use `dto`. `payment` implements `service`'s `PaymentGateway`, and nothing depends on
+  `payment`. `LayerRulesTest` (ArchUnit) fails when a class breaks this.
 - **Only DTOs leave the service.** Entities stay inside; a response has exactly the fields of
   `contracts/openapi.yaml`, checked field by field by the controller test.
 - **Every error is a `ProblemDetail`.** `ProblemDetailHandler` logs the exception and answers
   without its message, SQL or stack trace.
 - **"Not found" is a service exception, not an HTTP status.** The service throws
-  `ProductNotFoundException`; the handler turns it into a `404` with no `detail`, and does not log
-  it: it is an expected answer, not a failure.
+  `ProductNotFoundException` or `OrderNotFoundException`; the handler turns it into a `404` with no
+  `detail`, and does not log it: it is an expected answer, not a failure.
+- **A wrong request body is a `400` naming the fields.** Bean Validation rules sit on the request
+  DTOs (`@Valid` on the controller); a rule only the database can check (an unknown product) is a
+  service exception. Both answer `errors: [{ field }]` and nothing else: the frontend writes the
+  message.
 - **Prices are `BigDecimal`**, `NUMERIC(10,2)` in the database, a string in JSON. Never `double`.
 - **Secrets stay out of git.** Locally they are in `backend/.env` (ignored); live they are
   Render environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`).
@@ -23,6 +28,7 @@ The Spring Boot service. Repo-wide rules are in `../CLAUDE.md`; the choices behi
 ```
 src/main/java/com/zeydem/
   controller/       HTTP endpoints and the ProblemDetail handler
+  payment/          what is behind PaymentGateway: the fake that always pays (iyzico in ZEY-41)
   service/          the work; turns entities into DTOs inside a transaction
   repository/       Spring Data interfaces
   domain/           JPA entities

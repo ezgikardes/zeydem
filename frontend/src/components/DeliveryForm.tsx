@@ -1,18 +1,22 @@
-import { useState } from "react";
+import type { FormEvent } from "react";
 import { deliveryErrors, type DeliveryDetails } from "../lib/delivery";
 import styles from "./DeliveryForm.module.css";
 
 type FieldName = keyof DeliveryDetails;
 
 type Props = {
+  id: string;
   details: DeliveryDetails;
   onChange: (details: DeliveryDetails) => void;
+  // The fields the customer has left. Kept by the page, because pressing "Siparişi tamamla"
+  // counts as leaving every field (ZEY-25)
+  left: Set<FieldName>;
+  onLeave: (field: FieldName) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
-// The values live in the page (ZEY-25 sends them)
-export default function DeliveryForm({ details, onChange }: Props) {
-  const [left, setLeft] = useState<Set<FieldName>>(new Set());
-
+// The values live in the page, which sends them
+export default function DeliveryForm({ id, details, onChange, left, onLeave, onSubmit }: Props) {
   const errors = deliveryErrors(details);
 
   // A message shows only once the customer has left the field
@@ -25,15 +29,17 @@ export default function DeliveryForm({ details, onChange }: Props) {
   }
 
   function leave(field: FieldName) {
-    setLeft((fields) => new Set(fields).add(field));
+    onLeave(field);
   }
 
   return (
     // noValidate: the browser's own bubbles stay off; the messages below replace them
     <form
+      id={id}
       className={styles.form}
       aria-labelledby="delivery-title"
-      noValidate>
+      noValidate
+      onSubmit={onSubmit}>
       <h2
         id="delivery-title"
         className={styles.title}>

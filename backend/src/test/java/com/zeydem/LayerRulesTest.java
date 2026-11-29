@@ -22,9 +22,13 @@ class LayerRulesTest {
             .layer("Repository").definedBy("com.zeydem.repository..")
             .layer("Domain").definedBy("com.zeydem.domain..")
             .layer("Dto").definedBy("com.zeydem.dto..")
+            // The payment seam: PaymentGateway is in service, its implementations in payment.
+            // Payment reaches into service to implement it; service never reaches back.
+            .layer("Payment").definedBy("com.zeydem.payment..")
             .whereLayer("Controller").mayNotBeAccessedByAnyLayer()
-            .whereLayer("Service").mayOnlyBeAccessedByLayers("Controller")
+            .whereLayer("Service").mayOnlyBeAccessedByLayers("Controller", "Payment")
             .whereLayer("Repository").mayOnlyBeAccessedByLayers("Service")
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Service", "Repository")
-            .whereLayer("Dto").mayOnlyBeAccessedByLayers("Controller", "Service");
+            .whereLayer("Dto").mayOnlyBeAccessedByLayers("Controller", "Service")
+            .whereLayer("Payment").mayNotBeAccessedByAnyLayer();
 }

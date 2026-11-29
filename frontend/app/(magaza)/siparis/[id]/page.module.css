@@ -1,0 +1,77 @@
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px clamp(16px, 5vw, 56px) 80px;
+}
+
+/* A framed box, like the order summary on the checkout page. */
+.box {
+  padding: 32px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.tick {
+  margin: 0;
+  font-size: 40px;
+  color: var(--brand);
+  text-align: center;
+}
+
+.title {
+  margin: 8px 0 4px;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 600;
+  text-align: center;
+}
+
+.number {
+  margin: 0 0 24px;
+  text-align: center;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  margin: 16px 0 24px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* A price should not break over two lines. */
+.money {
+  white-space: nowrap;
+}
+
+.home {
+  display: block;
+  color: var(--brand);
+  text-align: center;
+  text-decoration: none;
+}
+
+.home:hover {
+  text-decoration: underline;
+}
+
+.home:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

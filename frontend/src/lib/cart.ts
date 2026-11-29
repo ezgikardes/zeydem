@@ -12,7 +12,8 @@ export type CartAction =
   | { type: "add"; product: Product; quantity: number }
   | { type: "load"; lines: CartLine[] }
   | { type: "setQuantity"; id: number; quantity: number }
-  | { type: "remove"; id: number };
+  | { type: "remove"; id: number }
+  | { type: "clear" };
 
 export function cartCount(lines: CartLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -37,6 +38,11 @@ export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
       Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY;
     if (!allowed) return lines;
     return lines.map((line) => (line.id === id ? { ...line, quantity } : line));
+  }
+
+  // After a placed order (ZEY-25)
+  if (action.type === "clear") {
+    return [];
   }
 
   if (action.type === "remove") {

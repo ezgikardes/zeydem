@@ -1,8 +1,17 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CheckoutContents from "./CheckoutContents";
 import CartProvider from "./CartProvider";
 import type { CartLine } from "../lib/cart";
 import { CART_KEY } from "../lib/cartStorage";
+import { placeOrder } from "../../app/(magaza)/odeme/actions";
+
+// The Server Action is replaced by a test double: no backend, and each test says what it answers
+jest.mock("../../app/(magaza)/odeme/actions", () => ({ placeOrder: jest.fn() }));
+const placeOrderMock = placeOrder as jest.MockedFunction<typeof placeOrder>;
+
+// The router is Next.js's; the test only needs to see where it was sent
+const mockPush = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 // The three-line cart of ZEY-20, so the totals can be compared with the cart page
 const threeLines: CartLine[] = [
@@ -60,7 +69,26 @@ function renderCheckout(lines: CartLine[]) {
 
 beforeEach(() => {
   localStorage.clear();
+  placeOrderMock.mockReset();
+  mockPush.mockReset();
 });
+
+// Types a value into every field; "changes" replaces some of them
+function fillFields(changes: Record<string, string> = {}) {
+  for (const [label, typed] of fields) {
+    fireEvent.change(screen.getByLabelText(label), {
+      target: { value: changes[label] ?? typed },
+    });
+  }
+}
+
+function pressComplete() {
+  fireEvent.click(screen.getByRole("button", { name: "Siparişi tamamla" }));
+}
+
+function savedCart(): CartLine[] {
+  return JSON.parse(localStorage.getItem(CART_KEY) ?? "[]");
+}
 
 describe("the checkout page", () => {
   it("shows the heading, both sections and the six fields", () => {
@@ -170,5 +198,99 @@ describe("the field errors", () => {
     expect(
       screen.getByText("E-posta adresi eksik görünüyor."),
     ).toBeInTheDocument();
+  });
+});
+
+// ZEY-25: the button that sends the order
+describe("the complete button", () => {
+  it("shows every message, focuses the name and sends nothing when the fields are empty", () => {
+    renderCheckout(threeLines);
+
+    pressComplete();
+
+    for (const message of [
+      "Ad soyad gerekli.",
+      "Telefon numarası gerekli.",
+      "E-posta gerekli.",
+      "İl gerekli.",
+      "İlçe gerekli.",
+      "Açık adres gerekli.",
+    ]) {
+      expect(screen.getByText(message)).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText("Ad soyad")).toHaveFocus();
+    expect(placeOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("focuses the first wrong field, here the phone", () => {
+    renderCheckout(threeLines);
+    fillFields({ Telefon: "0212 123 45 67" });
+
+    pressComplete();
+
+    expect(screen.getByLabelText("Telefon")).toHaveFocus();
+    expect(placeOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the details and only id and quantity of each line, and waits disabled", async () => {
+    // Never answers, so the test can look at the button while it waits
+    placeOrderMock.mockReturnValue(new Promise(() => {}));
+    renderCheckout(threeLines);
+    fillFields();
+
+    pressComplete();
+
+    expect(placeOrderMock).toHaveBeenCalledWith(
+      {
+        name: "Ayşe Yılmaz",
+        phone: "0532 123 45 67",
+        email: "ayse@ornek.com",
+        city: "Manisa",
+        district: "Akhisar",
+        address: "Zeytinli Mah. 12. Sok. No: 4",
+      },
+      [
+        { productId: 1, quantity: 1 },
+        { productId: 2, quantity: 1 },
+        { productId: 3, quantity: 2 },
+      ],
+    );
+    const button = await screen.findByRole("button", { name: "Gönderiliyor…" });
+    expect(button).toBeDisabled();
+
+    // A second press sends nothing more
+    fireEvent.click(button);
+    expect(placeOrderMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("empties the cart and goes to the confirmation page when the order is placed", async () => {
+    placeOrderMock.mockResolvedValue({ ok: true, id: "3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34" });
+    renderCheckout(threeLines);
+    fillFields();
+
+    pressComplete();
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith("/siparis/3f1c2a9e-8b4d-4e6f-9a7b-2c5d8e1f0a34"),
+    );
+    expect(savedCart()).toEqual([]);
+  });
+
+  it("shows the message and keeps the cart and the fields when the order fails", async () => {
+    placeOrderMock.mockResolvedValue({ ok: false });
+    renderCheckout(threeLines);
+    fillFields();
+
+    await act(async () => pressComplete());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Siparişiniz alınamadı. Lütfen biraz sonra tekrar deneyin.",
+    );
+    expect(screen.getByRole("button", { name: "Siparişi tamamla" })).toBeEnabled();
+    expect(savedCart()).toHaveLength(3);
+    for (const [label, typed] of fields) {
+      expect(screen.getByLabelText(label)).toHaveValue(typed);
+    }
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });
