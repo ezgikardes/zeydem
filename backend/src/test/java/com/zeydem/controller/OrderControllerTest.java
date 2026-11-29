@@ -173,6 +173,20 @@ class OrderControllerTest {
                 .extracting(Order::getPhone).isEqualTo("05321234567");
     }
 
+    // Customer.email: no spaces, one "@", and at least one dot after it
+    @ParameterizedTest
+    @ValueSource(strings = {"ayse@ornek", "ayseornek.com", "ayse@ornek@com.tr", "ayse @ornek.com"})
+    void answers400ForAWrongEmail(String email) throws Exception {
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(RIGHT_ORDER.replace("ayse@ornek.com", email)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("""
+                        {"title": "Bad Request", "status": 400, "instance": "/orders",
+                         "errors": [{"field": "customer.email"}]}
+                        """, JsonCompareMode.STRICT));
+    }
+
     private String withPhone(String phone) {
         return RIGHT_ORDER.replace("\"phone\": \"0532 123 45 67\"", "\"phone\": \"" + phone + "\"");
     }
