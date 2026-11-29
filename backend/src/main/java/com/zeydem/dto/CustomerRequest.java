@@ -1,10 +1,13 @@
 package com.zeydem.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
+// @NotBlank also refuses text that is only spaces, as the contract asks
 public record CustomerRequest(
-        String name,
-        String phone,
-        String email,
-        String city,
-        String district,
-        String address) {
+        @NotBlank String name,
+        @NotBlank String phone,
+        @NotBlank String email,
+        @NotBlank String city,
+        @NotBlank String district,
+        @NotBlank String address) {
 }
