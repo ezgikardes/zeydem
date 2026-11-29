@@ -41,6 +41,15 @@ stay plain anchors.
 - **Given** a shop page **When** `SiteHeader` renders **Then** the link to `/` is the logo image
   named "Zeydem".
 
+The testimonials gallery's photos grow to 110% in 0.5 s under the pointer, as on the first Zeydem
+site; the operating system's "reduce motion" setting turns it off (`index.css`).
+
+A product card lifts 12 px and casts the page's shadow (`--shadow`) under the pointer, as on the
+first site (`ProductCard`, so on `/urunler` too).
+
+The product cards use `auto-fit` columns (`ProductGrid`, also on `/urunler`): with fewer products
+than columns, the row fills the width instead of leaving an empty column on the right.
+
 ## Must still work
 
 - `SiteHeader` keeps its menu (Ürünler, Sepet with the count); only the name becomes the logo.
@@ -66,8 +75,9 @@ after the deadline.
 
 - **Sections move, they are not rewritten.** "Neden Zeydem natürel sızma zeytinyağı?"
   (`Features`) and "İyi zeytinyağı neden önemli?" (`Tips`) move to `/zeytinyagi` as they are.
-- **The hero keeps its picture and layout**; only its title changes, to "Doğal Zeytinyağı ve
-  Badem. Doğrudan Çiftliğimizden." A new farm hero (the sketch's) is later.
+- **The hero keeps its picture and layout**; its title changes to "Doğal Zeytinyağı ve
+  Badem. Doğrudan Çiftliğimizden." and its first sentence to "Soğuk sıkım natürel sızma zeytinyağı
+  ve çiğ badem.", so the text names both products. A new farm hero (the sketch's) is later.
 - **The home page shows the same cards as `/urunler`** (`ProductGrid`): a card opens the product's
   page, where "Sepete ekle" is. No "Sepete ekle" on the cards yet.
 - **No category in the data.** `/zeytinyagi` holds information and a button to `/urunler`;
@@ -118,6 +128,18 @@ so the whole site opens through one layout.
   `/urunler`.
 - **Given** any page **Then** the header links to Ürünler, Zeytinyağı, Badem and the cart.
 - **Given** the hero **Then** "Daha fazla bilgi" links to `/zeytinyagi`.
+
+The hero's own text is not tested word for word: a copy of the text in a test catches no real
+fault. The home page test checks that the hero's title is there.
+
+The testimonials gallery's photos grow to 110% in 0.5 s under the pointer, as on the first Zeydem
+site; the operating system's "reduce motion" setting turns it off (`index.css`).
+
+A product card lifts 12 px and casts the page's shadow (`--shadow`) under the pointer, as on the
+first site (`ProductCard`, so on `/urunler` too).
+
+The product cards use `auto-fit` columns (`ProductGrid`, also on `/urunler`): with fewer products
+than columns, the row fills the width instead of leaving an empty column on the right.
 
 ## Must still work
 
