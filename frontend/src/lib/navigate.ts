@@ -1,4 +1,5 @@
-// Skeleton so the test compiles; ZEY-41 fills it in.
+// Leaves the site for another one (iyzico's payment page). A function of its own so tests can
+// replace it: jsdom cannot change window.location.
 export function goTo(url: string): void {
-  throw new Error(`goTo is not written yet: ${url}`);
+  window.location.assign(url);
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ClearCart from "../../../../src/components/ClearCart";
 import { BACKEND_TIMEOUT_MS } from "../../../../src/lib/backend";
 import { formatAmount, formatPrice } from "../../../../src/lib/format";
 import styles from "./page.module.css";
@@ -20,15 +21,16 @@ type Order = {
   total: string;
 };
 
-// searchParams: skeleton so the ZEY-41 tests compile; used in the feat commit
 type Props = {
   params: Promise<{ id: string }>;
+  // ?yeni=1: the customer has just come back from iyzico with this order paid
   searchParams: Promise<{ yeni?: string }>;
 };
 
 // Runs on the server, on every visit, so a reload or a shared link shows the same order
-export default async function OrderPage({ params }: Props) {
+export default async function OrderPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const { yeni } = await searchParams;
   const response = await fetch(
     `${process.env.BACKEND_URL}/orders/${encodeURIComponent(id)}`,
     { signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS) },
@@ -40,10 +42,15 @@ export default async function OrderPage({ params }: Props) {
     throw new Error(`Backend answered ${response.status} for /orders/${id}`);
   }
   const order: Order = await response.json();
+  // Not paid yet, so not "alındı": the same answer as an order that does not exist
+  if (order.status !== "PAID") {
+    notFound();
+  }
 
   // The prices and the total are the server's: what was charged, not the cart's
   return (
     <main className={styles.page}>
+      {yeni === "1" && <ClearCart />}
       <div className={styles.box}>
         <p
           className={styles.tick}

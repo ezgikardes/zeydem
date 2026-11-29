@@ -8,7 +8,7 @@ import { BACKEND_TIMEOUT_MS } from "../../../src/lib/backend";
 export async function placeOrder(
   details: DeliveryDetails,
   lines: { productId: number; quantity: number }[],
-): Promise<{ ok: true; id: string } | { ok: false }> {
+): Promise<{ ok: true; paymentPageUrl: string } | { ok: false }> {
   try {
     const response = await fetch(`${process.env.BACKEND_URL}/orders`, {
       method: "POST",
@@ -21,8 +21,9 @@ export async function placeOrder(
       console.error(`Backend answered ${response.status} for POST /orders`);
       return { ok: false };
     }
-    const order: { id: string } = await response.json();
-    return { ok: true, id: order.id };
+    // The order is saved PENDING; the customer pays on iyzico's page
+    const order: { paymentPageUrl: string } = await response.json();
+    return { ok: true, paymentPageUrl: order.paymentPageUrl };
   } catch (error) {
     // No connection, or the time limit ran out
     console.error("POST /orders failed", error);
