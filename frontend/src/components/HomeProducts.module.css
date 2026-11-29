@@ -1,7 +1,8 @@
+/* The home page's width (index.css), so the products line up with the hero and the testimonials */
 .section {
-  max-width: 1120px;
+  max-width: var(--max-w);
   margin: 0 auto;
-  padding: 64px clamp(16px, 5vw, 56px);
+  padding: 64px var(--side-gap);
 }
 
 .title {
