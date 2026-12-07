@@ -36,3 +36,6 @@ next-env.d.ts
 
 # Screenshots and logs of the Playwright browser the assistant uses
 .playwright-mcp/
+
+# Hallmark design audits (screenshots, records)
+.hallmark/
