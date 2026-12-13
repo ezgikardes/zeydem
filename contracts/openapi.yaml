@@ -224,7 +224,101 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /admin/login:
+    post:
+      summary: The producer logs in
+      description: >
+        Checks the username and password against the one producer account, which the backend
+        reads from its environment (ADMIN_USERNAME, ADMIN_PASSWORD_HASH). On success it opens a
+        server session and sends its id in the JSESSIONID cookie; a new id is made at every
+        login. The Next.js server keeps that id in its own HttpOnly cookie on the site and sends
+        it back as JSESSIONID on later /admin requests (decisions/008-admin-session.md). The
+        password is never sent back and never logged.
+      operationId: adminLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: uretici
+              password: '…'
+      responses:
+        '204':
+          description: Logged in. No body; the session id is in the cookie.
+          headers:
+            Set-Cookie:
+              description: JSESSIONID=<session id>; Path=/; HttpOnly
+              schema:
+                type: string
+        '400':
+          description: >
+            The body is missing, is not JSON, or a field is missing or empty; errors names each
+            such field.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Bad Request
+                status: 400
+                instance: /admin/login
+                errors:
+                  - field: password
+        '401':
+          description: >
+            The username or the password is wrong. The answer is the same for both, so it does
+            not tell which one was wrong. No session is opened.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Unauthorized
+                status: 401
+                instance: /admin/login
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/me:
+    get:
+      summary: Who is logged in
+      description: >
+        The username of the session's owner. Every /admin path other than /admin/login needs a
+        session; the /products, /orders and /payments paths do not.
+      operationId: adminMe
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: The session is valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [username]
+                properties:
+                  username:
+                    $ref: '#/components/schemas/LoginRequest/properties/username'
+              example:
+                username: uretici
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
+  securitySchemes:
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: >
+        The server session opened by POST /admin/login. It ends after 8 hours without requests,
+        or when the backend restarts (decisions/008-admin-session.md).
+
   schemas:
     Product:
       type: object
@@ -434,6 +528,19 @@ components:
         lineTotal:
           $ref: '#/components/schemas/Product/properties/price'
 
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+          description: Sent only here, never sent back.
+
     ProblemDetail:
       type: object
       additionalProperties: false
@@ -503,6 +610,18 @@ components:
             title: Not Found
             status: 404
             instance: /products/zeytin-ezmesi
+
+    Unauthorized:
+      description: >
+        There is no session, or it has ended (8 hours without requests, or a backend restart).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            title: Unauthorized
+            status: 401
+            instance: /admin/me
 
     InternalError:
       description: The backend could not answer, for example because the database is unreachable.
