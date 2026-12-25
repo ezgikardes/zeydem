@@ -87,9 +87,9 @@ Neon are used only for the live site.
 - **Stock is not checked:** every product can be added to the cart (ZEY-19).
 - **An unknown product address shows the loading error** ("Ürünler şu an yüklenemedi."), not a
   "Ürün bulunamadı" page (ZEY-16).
-- **On the live site the first visit can wait up to a minute**, because the free backend on Render
-  sleeps after about 15 minutes (ZEY-38). Meanwhile the **Tekrar dene** button gives no sign that
-  it is waiting.
+- **On the live site the first visit after a restart can still wait up to a minute.** An outside
+  scheduler pings `GET /health` every 10 minutes so the free backend on Render rarely sleeps
+  (decision 009). Meanwhile the **Tekrar dene** button gives no sign that it is waiting.
 - `frontend/package.json` asks for Node 26, but the site is developed and run on Node 22.
 
 ## Where AI was used
