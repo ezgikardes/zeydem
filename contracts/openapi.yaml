@@ -224,8 +224,34 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /health:
+    get:
+      summary: The backend is up
+      description: >
+        Called by an outside scheduler every 10 minutes so that the free Render instance does not
+        sleep (decision 009); the frontend does not call it. Reads nothing, the database
+        included, so the answer says only that the backend is running. Needs no login.
+      operationId: getHealth
+      responses:
+        '200':
+          description: The backend is running.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
 components:
   schemas:
+    Health:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+      example:
+        status: ok
     Product:
       type: object
       additionalProperties: false
