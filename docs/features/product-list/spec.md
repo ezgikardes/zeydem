@@ -152,7 +152,8 @@ the real photo replaces the file and no row has to change.
 - **The answer is not a list** (an object, `null`, or not JSON at all): the page throws and the
   visitor sees the same message, instead of a broken page.
 - **The wait itself:** while the backend wakes up the screen stays blank, up to 20 s. A loading
-  screen is ZEY-38; keeping the backend awake is not planned.
+  screen is ZEY-38. An outside scheduler pings `GET /health` every 10 minutes so the backend
+  rarely sleeps (decision 009); after a restart the wait can still happen.
 - **A photo file is missing:** the card shows a broken image. Paths come from the database, so
   the build cannot catch this; the seed paths are checked by eye once, on the live site.
 
@@ -211,6 +212,6 @@ Local, by hand (the live backend cannot be stopped on purpose):
 ## Out of scope
 
 The product detail page (ZEY-13), the "Ürün bulunamadı" page (ZEY-16), a loading screen while
-waiting (ZEY-38), keeping the backend awake, automatic retry, the "Sepete ekle" button and the header cart count (ZEY-17), stock and "Tükendi"
+waiting (ZEY-38), automatic retry, the "Sepete ekle" button and the header cart count (ZEY-17), stock and "Tükendi"
 (ZEY-19), the new home page and header (ZEY-34), Docker locally (ZEY-37), adding or editing
 products from the interface, price per litre or kilo.
