@@ -192,8 +192,10 @@ backend restart).
 One row is one test. The number goes into the test's name, so the spec and the test file can be
 read side by side.
 
-**Backend, `AdminControllerTest`** (MockMvc, the test account; a session is got by logging in
-through `POST /admin/login`):
+**Backend, `AdminControllerTest`** (a real server on a free port, called with Java's `HttpClient`;
+the test account; a session is got by logging in through `POST /admin/login`). Not MockMvc:
+the session cookie is made by the server (Tomcat), and MockMvc has none, so only a real HTTP
+answer shows `Set-Cookie` as the Next.js server will receive it.
 
 | # | Given | When | Then |
 |---|---|---|---|
