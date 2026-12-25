@@ -3,9 +3,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/zeydem_test
 
-# The tests' own producer account (decisions/008-admin-session.md). This hash belongs to the
-# password "test-sifre", used only here; the real hash is never in git. Cost 4 instead of 12
-# keeps the tests fast.
+# Test-only account, password "test-sifre"; cost 4 keeps the tests fast
 admin:
   username: test-uretici
   password-hash: "$2y$04$aaoFFUFChh5f0at/28xOK.ByJ9eI6LxqY7/VU6HyrYGjrltDNNZXy"

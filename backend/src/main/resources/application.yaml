@@ -1,6 +1,9 @@
 # Render says which port to listen on through PORT; locally it stays 8080.
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 8h  # decision 008
 
 spring:
   application:
@@ -32,3 +35,8 @@ iyzico:
 # The shop's address: iyzico sends the customer back to SITE_URL/odeme/sonuc
 site:
   url: ${SITE_URL:http://localhost:3000}
+
+# The producer account; no default, so the backend does not start without it (decision 008)
+admin:
+  username: ${ADMIN_USERNAME}
+  password-hash: ${ADMIN_PASSWORD_HASH}

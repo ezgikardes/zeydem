@@ -12,15 +12,11 @@ import java.net.http.HttpResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// POST /admin/login and GET /admin/me, checks B1–B8 of docs/features/admin/spec.md.
-// A real server on a free port, not MockMvc: the session cookie is made by the server
-// (Tomcat), and MockMvc has none, so only a real HTTP answer shows Set-Cookie as the
-// Next.js server will receive it.
+// B1–B8 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class AdminControllerTest {
 
-    // The test account of application-test.yaml
     private static final String RIGHT_LOGIN = """
             {"username": "test-uretici", "password": "test-sifre"}
             """;
