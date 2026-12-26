@@ -2,7 +2,10 @@ package com.zeydem.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -17,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // B1–B9 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@ExtendWith(OutputCaptureExtension.class)
 class AdminControllerTest {
 
     private static final String RIGHT_LOGIN = """
@@ -92,6 +96,13 @@ class AdminControllerTest {
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(JsonPath.<Object>read(response.body(), "$.errors"))
                 .isEqualTo(JsonPath.read("[{\"field\": \"password\"}]", "$"));
+    }
+
+    @Test
+    void b6_aWrongPasswordNeverReachesTheLog(CapturedOutput output) throws Exception {
+        postLogin(WRONG_PASSWORD);
+
+        assertThat(output.getAll()).doesNotContain("yanlis-sifre");
     }
 
     private HttpResponse<String> postLogin(String body) throws Exception {
