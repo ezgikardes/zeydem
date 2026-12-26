@@ -3,6 +3,7 @@
  */
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { login } from "./actions";
 
 // F1–F5 of docs/features/admin/spec.md
@@ -24,6 +25,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   global.fetch = fetchMock;
   setCookie.mockReset();
+  (redirect as unknown as jest.Mock).mockReset();
   // In Next.js 15 cookies() answers a promise
   (cookies as jest.Mock).mockResolvedValue({ set: setCookie });
 });
@@ -62,5 +64,13 @@ describe("login", () => {
       sameSite: "lax",
       path: "/yonetim",
     });
+  });
+
+  it("F3: sends the producer to the orders page", async () => {
+    backendAccepts();
+
+    await login({ failed: false }, form("uretici", "sifre"));
+
+    expect(redirect).toHaveBeenCalledWith("/yonetim/siparisler");
   });
 });
