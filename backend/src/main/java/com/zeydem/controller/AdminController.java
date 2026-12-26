@@ -4,6 +4,7 @@ import com.zeydem.dto.AdminResponse;
 import com.zeydem.dto.LoginRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,7 +31,7 @@ public class AdminController {
     private final SecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
 
     @PostMapping("/login")
-    public ResponseEntity<Void> login(@RequestBody LoginRequest login,
+    public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest login,
                                       HttpServletRequest request, HttpServletResponse response) {
         Authentication producer = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(login.username(), login.password()));
