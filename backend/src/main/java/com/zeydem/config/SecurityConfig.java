@@ -1,5 +1,6 @@
 package com.zeydem.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,13 +14,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 // Who may call what: decisions/008-admin-session.md
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
         http
                 // The backend's cookie never reaches a browser, so CSRF has nothing to protect
                 .csrf(csrf -> csrf.disable())
@@ -28,7 +32,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(paths -> paths
                         .requestMatchers(HttpMethod.POST, "/admin/login").permitAll()
                         .requestMatchers("/admin/**").authenticated()
-                        .anyRequest().permitAll());
+                        .anyRequest().permitAll())
+                // No session: ProblemDetailHandler writes the 401, as for every other error
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(
+                        (request, response, noSession) ->
+                                errors.resolveException(request, response, null, noSession)));
         return http.build();
     }
 
