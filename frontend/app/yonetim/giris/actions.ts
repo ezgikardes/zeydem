@@ -1,16 +1,36 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { BACKEND_TIMEOUT_MS } from "../../../src/lib/backend";
 
 export type LoginState = { failed: boolean };
 
 // useActionState passes the previous state first; login does not need it
 export async function login(previous: LoginState, form: FormData): Promise<LoginState> {
-  await fetch(`${process.env.BACKEND_URL}/admin/login`, {
+  const response = await fetch(`${process.env.BACKEND_URL}/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
     signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
   });
+
+  const session = sessionId(response);
+  if (session) {
+    (await cookies()).set("zeydem_admin", session, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/yonetim",
+    });
+  }
   return { failed: true };
+}
+
+// "JSESSIONID=abc; Path=/; HttpOnly" → "abc"
+function sessionId(response: Response): string | undefined {
+  return response.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .find((pair) => pair.startsWith("JSESSIONID="))
+    ?.slice("JSESSIONID=".length);
 }
