@@ -118,6 +118,15 @@ class AdminControllerTest {
         assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
     }
 
+    @Test
+    void b8_theShopStaysOpenWithoutASession() throws Exception {
+        HttpResponse<String> response = http.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/products")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+    }
+
     private HttpResponse<String> postLogin(String body) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/login"))
                 .header("Content-Type", "application/json")
