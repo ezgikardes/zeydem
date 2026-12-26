@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { cookies } from "next/headers";
 import OrdersPage from "./page";
 
@@ -27,5 +27,12 @@ describe("/yonetim/siparisler", () => {
       cache: "no-store",
       signal: expect.any(AbortSignal),
     });
+  });
+
+  it("F9: shows the username in the header and the heading Siparişler", async () => {
+    render(await OrdersPage());
+
+    expect(screen.getByRole("banner")).toHaveTextContent("uretici");
+    expect(screen.getByRole("heading", { level: 1, name: "Siparişler" })).toBeInTheDocument();
   });
 });
