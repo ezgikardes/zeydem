@@ -83,6 +83,17 @@ class AdminControllerTest {
                 .noneSatisfy(cookie -> assertThat(cookie).startsWith("JSESSIONID="));
     }
 
+    @Test
+    void b5_emptyPasswordAnswers400NamingTheField() throws Exception {
+        HttpResponse<String> response = postLogin("""
+                {"username": "test-uretici", "password": ""}
+                """);
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(JsonPath.<Object>read(response.body(), "$.errors"))
+                .isEqualTo(JsonPath.read("[{\"field\": \"password\"}]", "$"));
+    }
+
     private HttpResponse<String> postLogin(String body) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/login"))
                 .header("Content-Type", "application/json")
