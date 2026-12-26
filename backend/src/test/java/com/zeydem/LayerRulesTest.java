@@ -25,10 +25,13 @@ class LayerRulesTest {
             // The payment seam: PaymentGateway is in service, its implementations in payment.
             // Payment reaches into service to implement it; service never reaches back.
             .layer("Payment").definedBy("com.zeydem.payment..")
+            // Spring wiring such as SecurityConfig; nothing calls it, Spring does
+            .layer("Config").definedBy("com.zeydem.config..")
             .whereLayer("Controller").mayNotBeAccessedByAnyLayer()
             .whereLayer("Service").mayOnlyBeAccessedByLayers("Controller", "Payment")
             .whereLayer("Repository").mayOnlyBeAccessedByLayers("Service")
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Service", "Repository")
             .whereLayer("Dto").mayOnlyBeAccessedByLayers("Controller", "Service")
-            .whereLayer("Payment").mayNotBeAccessedByAnyLayer();
+            .whereLayer("Payment").mayNotBeAccessedByAnyLayer()
+            .whereLayer("Config").mayNotBeAccessedByAnyLayer();
 }

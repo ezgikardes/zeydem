@@ -7,7 +7,8 @@ The Spring Boot service. Repo-wide rules are in `../CLAUDE.md`; the choices behi
 
 - **Layers call one way:** controller → service → repository → domain; controller and service
   may use `dto`. `payment` implements `service`'s `PaymentGateway`, and nothing depends on
-  `payment`. `LayerRulesTest` (ArchUnit) fails when a class breaks this.
+  `payment`. `config` holds Spring wiring such as `SecurityConfig`, and no layer uses it.
+  `LayerRulesTest` (ArchUnit) fails when a class breaks this.
 - **Only DTOs leave the service.** Entities stay inside; a response has exactly the fields of
   `contracts/openapi.yaml`, checked field by field by the controller test.
 - **Every error is a `ProblemDetail`.** `ProblemDetailHandler` logs the exception and answers
@@ -22,7 +23,11 @@ The Spring Boot service. Repo-wide rules are in `../CLAUDE.md`; the choices behi
 - **Prices are `BigDecimal`**, `NUMERIC(10,2)` in the database, a string in JSON. Never `double`.
 - **Secrets stay out of git.** Locally they are in `backend/.env` (ignored); live they are
   Render environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `IYZICO_API_KEY`,
-  `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL`, `SITE_URL`).
+  `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL`, `SITE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`).
+  Without the two `ADMIN_` variables the backend does not start.
+- **`/admin/**` needs the producer's session** (decision 008); every other path stays open.
+  `SecurityConfig` holds the rules; a missing session and a wrong login are the same 401
+  ProblemDetail, written by `ProblemDetailHandler` and never logged.
 - **The tests never call iyzico.** They run in the `test` profile, where `FakePaymentGateway`
   (in `src/test`) stands in; `IyzicoGateway` runs in every other profile. Its log lines carry
   only the order id and iyzico's error code, never the customer's or the card's details.
@@ -31,6 +36,7 @@ The Spring Boot service. Repo-wide rules are in `../CLAUDE.md`; the choices behi
 
 ```
 src/main/java/com/zeydem/
+  config/           SecurityConfig: which paths need a session, the producer account
   controller/       HTTP endpoints and the ProblemDetail handler
   payment/          what is behind PaymentGateway: IyzicoGateway (iyzipay-java, the sandbox)
   service/          the work; turns entities into DTOs inside a transaction

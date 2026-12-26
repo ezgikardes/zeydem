@@ -2,3 +2,8 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/zeydem_test
+
+# Test-only account, password "test-sifre"; cost 4 keeps the tests fast
+admin:
+  username: test-uretici
+  password-hash: "$2y$04$aaoFFUFChh5f0at/28xOK.ByJ9eI6LxqY7/VU6HyrYGjrltDNNZXy"
