@@ -83,4 +83,17 @@ describe("login", () => {
     expect(redirect).not.toHaveBeenCalled();
     expect(state).toEqual({ failed: true });
   });
+
+  it("F5: when the backend cannot be reached, answers failed and logs no password", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+
+    const state = await login({ failed: false }, form("uretici", "sifre"));
+
+    expect(setCookie).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+    expect(state).toEqual({ failed: true });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("sifre");
+    log.mockRestore();
+  });
 });
