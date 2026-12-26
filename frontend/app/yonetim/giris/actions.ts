@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { BACKEND_TIMEOUT_MS } from "../../../src/lib/backend";
 
 export type LoginState = { failed: boolean };
@@ -22,6 +23,7 @@ export async function login(previous: LoginState, form: FormData): Promise<Login
       sameSite: "lax",
       path: "/yonetim",
     });
+    redirect("/yonetim/siparisler");
   }
   return { failed: true };
 }
