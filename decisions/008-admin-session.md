@@ -7,9 +7,9 @@ browser never talks to the backend: the Next.js server receives the login form (
 calls the backend, and keeps what it gets in an HttpOnly cookie on the site's domain. On every
 later request it reads that cookie and passes it on to the backend. The backend must decide
 whether such a request comes from someone who logged in, without the password being sent again.
-Until go-live the backend runs on Render's free plan, which stops it after about 15 minutes
-without requests; after go-live it runs on a server that does not sleep (ZEY-38), but it still
-restarts on every deploy, that is, every merge to `main`.
+The backend runs on Render's free plan, kept awake by a scheduler that calls `GET /health`
+every 10 minutes (decision 009), but it still restarts on every deploy, that is, every merge to
+`main`.
 
 **Options:**
 - **A. Server session in memory:** on login the backend makes a random session id and keeps
@@ -42,8 +42,7 @@ device is the family's own, not a shared one, so a working day is short enough.
 **Why this option:**
 - **The fewest parts:** one dependency, no secret key, no table.
 - **Logging out is real:** the server forgets the session, so the id is useless from then on.
-- **Losing the session costs little.** One producer logs in again: on the free plan after the
-  backend sleeps, after go-live only after a deploy.
+- **Losing the session costs little.** One producer logs in again, after a deploy.
 - **The way out is cheap.** Moving to A′ changes only the backend's configuration; the contract
   and the frontend stay the same.
 
@@ -52,8 +51,8 @@ device is the family's own, not a shared one, so a working day is short enough.
 same way: the secret key stays on the server (ZEY-41).
 
 **Trade-off accepted:**
-- Until go-live, the producer logs in again after every pause of about 15 minutes.
-- After go-live, every deploy logs the producer out.
+- Every deploy logs the producer out; so would the backend falling asleep, if the scheduler of
+  decision 009 stopped.
 - The sessions live in one process, so the backend cannot run on two machines at once without
   a change.
 

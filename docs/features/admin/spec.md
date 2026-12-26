@@ -51,7 +51,7 @@ through `POST /admin/login` and send the session they get back, as the Next.js s
 no other layer may use):
 
 - `POST /admin/login` is open; every other `/admin/**` path needs a session; every other path
-  (`/products`, `/orders`, `/payments`) stays open, as before.
+  (`/products`, `/orders`, `/payments`, `/health`) stays open, as before.
 - **The account:** one user from `admin.username` and `admin.password-hash`, checked with a
   `BCryptPasswordEncoder`.
 - **CSRF protection is off** in the backend: its session cookie never reaches a browser, so a form
@@ -180,10 +180,9 @@ backend restart).
 
 - **Wrong username or password:** 401, the same answer for both; the form stays.
 - **A blank field:** the browser stops it (`required`); if it is sent anyway, 400 naming the field.
-- **The backend does not answer** (asleep on the free plan, or down): after `BACKEND_TIMEOUT_MS`,
+- **The backend does not answer** (down, or asleep if the scheduler of decision 009 stopped): after `BACKEND_TIMEOUT_MS`,
   `{ failed: true }`; the form stays.
-- **The session has ended** (8 hours, or a backend restart; on the free plan about 15 minutes
-  without requests): `/admin/me` answers 401 and the orders page throws, until ZEY-30.
+- **The session has ended** (8 hours without requests, or a backend restart): `/admin/me` answers 401 and the orders page throws, until ZEY-30.
 - **An environment variable is missing:** the backend does not start; Render shows the error in
   the deploy log.
 
@@ -207,6 +206,7 @@ answer shows `Set-Cookie` as the Next.js server will receive it.
 | B6 | wrong password | `POST /admin/login` | the log output does not contain it (`OutputCaptureExtension`) |
 | B7 | no session | `GET /admin/me` | 401 ProblemDetail |
 | B8 | no session | `GET /products` | 200, as before |
+| B9 | no session | `GET /health` | 200; the scheduler of decision 009 keeps working |
 
 Also: the existing order and payment tests pass without a CSRF token, and `LayerRulesTest` fails
 if another layer uses `config`.

@@ -286,7 +286,7 @@ paths:
       summary: Who is logged in
       description: >
         The username of the session's owner. Every /admin path other than /admin/login needs a
-        session; the /products, /orders and /payments paths do not.
+        session; the /products, /orders, /payments and /health paths do not.
       operationId: adminMe
       security:
         - adminSession: []
