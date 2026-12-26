@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,6 +29,12 @@ public class ProblemDetailHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({ProductNotFoundException.class, OrderNotFoundException.class})
     public ProblemDetail handleNotFound() {
         return ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+    }
+
+    // A wrong username or password is an expected answer, not a failure, so it is not logged
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleWrongLogin() {
+        return ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
     }
 
     // A body that breaks a rule
