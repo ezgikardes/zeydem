@@ -73,4 +73,14 @@ describe("login", () => {
 
     expect(redirect).toHaveBeenCalledWith("/yonetim/siparisler");
   });
+
+  it("F4: on 401 sets no cookie, does not redirect and answers failed", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+
+    const state = await login({ failed: false }, form("uretici", "yanlis"));
+
+    expect(setCookie).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+    expect(state).toEqual({ failed: true });
+  });
 });
