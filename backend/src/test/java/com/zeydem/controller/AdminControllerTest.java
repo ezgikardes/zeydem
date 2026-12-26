@@ -1,5 +1,6 @@
 package com.zeydem.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -9,6 +10,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,6 +21,9 @@ class AdminControllerTest {
 
     private static final String RIGHT_LOGIN = """
             {"username": "test-uretici", "password": "test-sifre"}
+            """;
+    private static final String WRONG_PASSWORD = """
+            {"username": "test-uretici", "password": "yanlis-sifre"}
             """;
 
     @LocalServerPort
@@ -47,6 +52,20 @@ class AdminControllerTest {
         assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
                 type -> assertThat(type).startsWith("application/json"));
         assertThat(response.body()).isEqualTo("{\"username\":\"test-uretici\"}");
+    }
+
+    @Test
+    void b3_wrongPasswordAnswers401WithoutASession() throws Exception {
+        HttpResponse<String> response = postLogin(WRONG_PASSWORD);
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("application/problem+json"));
+        Map<String, Object> problem = JsonPath.read(response.body(), "$");
+        assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401)
+                .doesNotContainKey("detail");
+        assertThat(response.headers().allValues("Set-Cookie"))
+                .noneSatisfy(cookie -> assertThat(cookie).startsWith("JSESSIONID="));
     }
 
     private HttpResponse<String> postLogin(String body) throws Exception {
