@@ -12,7 +12,7 @@ import java.net.http.HttpResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// B1–B8 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
+// B1–B9 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class AdminControllerTest {
@@ -37,10 +37,39 @@ class AdminControllerTest {
                         .contains("HttpOnly"));
     }
 
+    @Test
+    void b2_theSessionFromALoginAnswersTheUsername() throws Exception {
+        String session = sessionCookie(postLogin(RIGHT_LOGIN));
+
+        HttpResponse<String> response = getMe(session);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("application/json"));
+        assertThat(response.body()).isEqualTo("{\"username\":\"test-uretici\"}");
+    }
+
     private HttpResponse<String> postLogin(String body) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/login"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    // "JSESSIONID=x7f3…; Path=/; HttpOnly" → "JSESSIONID=x7f3…", as the Next.js server sends it back
+    private String sessionCookie(HttpResponse<String> login) {
+        return login.headers().allValues("Set-Cookie").stream()
+                .filter(cookie -> cookie.startsWith("JSESSIONID="))
+                .map(cookie -> cookie.split(";")[0])
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private HttpResponse<String> getMe(String sessionCookie) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/me"))
+                .header("Cookie", sessionCookie)
+                .GET()
                 .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
