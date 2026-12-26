@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 
+import { cookies } from "next/headers";
 import { login } from "./actions";
 
 // F1–F5 of docs/features/admin/spec.md
@@ -9,6 +10,7 @@ jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 jest.mock("next/navigation", () => ({ redirect: jest.fn() }));
 
 const fetchMock = jest.fn();
+const setCookie = jest.fn();
 
 function form(username: string, password: string) {
   const data = new FormData();
@@ -21,16 +23,23 @@ beforeEach(() => {
   process.env.BACKEND_URL = "http://backend.test";
   fetchMock.mockReset();
   global.fetch = fetchMock;
+  setCookie.mockReset();
+  // In Next.js 15 cookies() answers a promise
+  (cookies as jest.Mock).mockResolvedValue({ set: setCookie });
 });
+
+function backendAccepts() {
+  fetchMock.mockResolvedValue(
+    new Response(null, {
+      status: 204,
+      headers: { "Set-Cookie": "JSESSIONID=abc; Path=/; HttpOnly" },
+    }),
+  );
+}
 
 describe("login", () => {
   it("F1: posts the username and password as JSON to the backend", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(null, {
-        status: 204,
-        headers: { "Set-Cookie": "JSESSIONID=abc; Path=/; HttpOnly" },
-      }),
-    );
+    backendAccepts();
 
     await login({ failed: false }, form("uretici", "sifre"));
 
@@ -39,6 +48,19 @@ describe("login", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: "uretici", password: "sifre" }),
       signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("F2: keeps the session id in its own HttpOnly cookie under /yonetim", async () => {
+    backendAccepts();
+
+    await login({ failed: false }, form("uretici", "sifre"));
+
+    expect(setCookie).toHaveBeenCalledWith("zeydem_admin", "abc", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/yonetim",
     });
   });
 });
