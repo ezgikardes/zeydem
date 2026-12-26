@@ -105,6 +105,19 @@ class AdminControllerTest {
         assertThat(output.getAll()).doesNotContain("yanlis-sifre");
     }
 
+    @Test
+    void b7_noSessionAnswers401AsProblemDetail() throws Exception {
+        HttpResponse<String> response = http.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/me")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("application/problem+json"));
+        Map<String, Object> problem = JsonPath.read(response.body(), "$");
+        assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
+    }
+
     private HttpResponse<String> postLogin(String body) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/login"))
                 .header("Content-Type", "application/json")
