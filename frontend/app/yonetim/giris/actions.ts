@@ -8,24 +8,35 @@ export type LoginState = { failed: boolean };
 
 // useActionState passes the previous state first; login does not need it
 export async function login(previous: LoginState, form: FormData): Promise<LoginState> {
-  const response = await fetch(`${process.env.BACKEND_URL}/admin/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
-    signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
-  });
-
-  const session = sessionId(response);
-  if (session) {
-    (await cookies()).set("zeydem_admin", session, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/yonetim",
-    });
-    redirect("/yonetim/siparisler");
+  const session = await askBackend(form);
+  if (!session) {
+    return { failed: true };
   }
-  return { failed: true };
+
+  (await cookies()).set("zeydem_admin", session, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/yonetim",
+  });
+  // Outside askBackend's try: redirect works by throwing, and a catch would swallow it
+  redirect("/yonetim/siparisler");
+}
+
+async function askBackend(form: FormData): Promise<string | undefined> {
+  try {
+    const response = await fetch(`${process.env.BACKEND_URL}/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+    });
+    return sessionId(response);
+  } catch (error) {
+    // No connection, or the time limit ran out; the error carries no part of the body
+    console.error("POST /admin/login failed", error);
+    return undefined;
+  }
 }
 
 // "JSESSIONID=abc; Path=/; HttpOnly" → "abc"
