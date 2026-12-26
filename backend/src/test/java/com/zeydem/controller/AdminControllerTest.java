@@ -25,6 +25,9 @@ class AdminControllerTest {
     private static final String WRONG_PASSWORD = """
             {"username": "test-uretici", "password": "yanlis-sifre"}
             """;
+    private static final String UNKNOWN_USERNAME = """
+            {"username": "baskasi", "password": "test-sifre"}
+            """;
 
     @LocalServerPort
     int port;
@@ -65,6 +68,18 @@ class AdminControllerTest {
         assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401)
                 .doesNotContainKey("detail");
         assertThat(response.headers().allValues("Set-Cookie"))
+                .noneSatisfy(cookie -> assertThat(cookie).startsWith("JSESSIONID="));
+    }
+
+    // The same answer for both, so a guess cannot tell whether the username exists
+    @Test
+    void b4_unknownUsernameAnswersTheSameAsAWrongPassword() throws Exception {
+        HttpResponse<String> wrongPassword = postLogin(WRONG_PASSWORD);
+        HttpResponse<String> unknownUsername = postLogin(UNKNOWN_USERNAME);
+
+        assertThat(unknownUsername.statusCode()).isEqualTo(wrongPassword.statusCode());
+        assertThat(unknownUsername.body()).isEqualTo(wrongPassword.body());
+        assertThat(unknownUsername.headers().allValues("Set-Cookie"))
                 .noneSatisfy(cookie -> assertThat(cookie).startsWith("JSESSIONID="));
     }
 
