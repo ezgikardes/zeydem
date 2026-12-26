@@ -134,8 +134,9 @@ knows the username.
   `Cookie: JSESSIONID=<id>`, never cached (`cache: "no-store"`), because the answer depends on
   who asks.
 - **200:** `AdminHeader` with the username, and the heading "Siparişler" (`h1`).
-- **Anything else** (no cookie, 401, no answer): it throws, and Next.js shows its error page.
-  ZEY-30 replaces this with a redirect to `/yonetim/giris`.
+- **No cookie or 401:** the heading with an empty header, and nothing else; no order is shown
+  yet (ZEY-32). ZEY-30 replaces this with a redirect to `/yonetim/giris`.
+- **No answer:** the page throws, and Next.js shows its error page.
 
 ## The login flow
 
@@ -180,9 +181,10 @@ backend restart).
 
 - **Wrong username or password:** 401, the same answer for both; the form stays.
 - **A blank field:** the browser stops it (`required`); if it is sent anyway, 400 naming the field.
-- **The backend does not answer** (down, or asleep if the scheduler of decision 009 stopped): after `BACKEND_TIMEOUT_MS`,
-  `{ failed: true }`; the form stays.
-- **The session has ended** (8 hours without requests, or a backend restart): `/admin/me` answers 401 and the orders page throws, until ZEY-30.
+- **The backend does not answer** (down, or asleep if the scheduler of decision 009 stopped):
+  after `BACKEND_TIMEOUT_MS`, `{ failed: true }`; the form stays.
+- **The session has ended** (8 hours without requests, or a backend restart): `/admin/me`
+  answers 401 and the orders page shows only its heading, until ZEY-30.
 - **An environment variable is missing:** the backend does not start; Render shows the error in
   the deploy log.
 
@@ -200,7 +202,7 @@ answer shows `Set-Cookie` as the Next.js server will receive it.
 |---|---|---|---|
 | B1 | right username and password | `POST /admin/login` | 204; a `JSESSIONID` cookie, HttpOnly |
 | B2 | the session from B1 | `GET /admin/me` | 200; exactly `{ "username": … }` |
-| B3 | wrong password | `POST /admin/login` | 401 ProblemDetail, `title` and `status` only; no `JSESSIONID` |
+| B3 | wrong password | `POST /admin/login` | 401 ProblemDetail with `title` and `status`, no `detail`; no `JSESSIONID` |
 | B4 | unknown username | `POST /admin/login` | the same answer as B3 |
 | B5 | empty password | `POST /admin/login` | 400; `errors: [{ field: "password" }]` |
 | B6 | wrong password | `POST /admin/login` | the log output does not contain it (`OutputCaptureExtension`) |

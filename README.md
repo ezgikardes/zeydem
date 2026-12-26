@@ -32,13 +32,21 @@ Neon are used only for the live site.
    CREATE DATABASE zeydem_test OWNER zeydem;
    ```
 
-2. Give the backend the password and the iyzico sandbox keys. The file is ignored by git.
+2. Give the backend the password, the iyzico sandbox keys and the producer's account. The file is
+   ignored by git. The producer's password is stored only as a BCrypt hash; this asks for it twice
+   and prints the hash, so the password itself is not kept in the shell history:
+
+   ```bash
+   htpasswd -nBC 12 "" | tr -d ':\n'; echo
+   ```
 
    ```bash
    cat > backend/.env <<'END'
    DB_PASSWORD=choose-a-password
    IYZICO_API_KEY=sandbox-...
    IYZICO_SECRET_KEY=sandbox-...
+   ADMIN_USERNAME=uretici
+   ADMIN_PASSWORD_HASH=$2y$12$...
    END
    ```
 
@@ -73,6 +81,8 @@ Neon are used only for the live site.
 - **Siparişi tamamla** opens iyzico's payment page. With the test card `5528790000000008` (any
   future date, CVC `123`) it comes back to **Siparişiniz alındı** with the order number, and the
   cart is empty.
+- http://localhost:3000/yonetim/giris logs the producer in with the account of step 2 and opens
+  **Siparişler** with the username in the header; a reload keeps the login.
 - If the page says **Ürünler şu an yüklenemedi.**, the frontend cannot reach the backend: check that
   step 3 is still running and that `frontend/.env.local` has the right address.
 - The tests pass: `./mvnw test` in `backend/` and `npm test` in `frontend/`.
@@ -82,8 +92,9 @@ Neon are used only for the live site.
 - **The almond page is a placeholder**, and the home page's hero is still the earlier one with a
   new title; products cannot be filtered by kind yet.
 - **A payment that fails is handled only in its simplest form.** A refused card stays on iyzico's
-  page; no answer or a late answer from iyzico is ZEY-26. The producers have no order list yet
-  (F4 in `docs/plan.md`).
+  page; no answer or a late answer from iyzico is ZEY-26.
+- **The producer can log in, but sees no orders yet,** and a wrong login shows no message (F4 in
+  `docs/plan.md`).
 - **Stock is not checked:** every product can be added to the cart (ZEY-19).
 - **An unknown product address shows the loading error** ("Ürünler şu an yüklenemedi."), not a
   "Ürün bulunamadı" page (ZEY-16).

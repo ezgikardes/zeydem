@@ -12,8 +12,8 @@ The Next.js site. Repo-wide rules are in `../CLAUDE.md`.
   the result down as props. `BACKEND_URL` has no `NEXT_PUBLIC_` prefix, so it never reaches the
   browser. Locally it lives in `.env.local` (`BACKEND_URL=http://localhost:8080`, ignored by git).
 - **Colours come from the design tokens.** `src/styles/tokens.css` defines them on the
-  `.design-system` class, which the `(magaza)` layout puts around every page. `src/index.css`
-  still holds the moved home sections' global classes (hero, section-title, btn) and its own
+  `.design-system` class, which the `(magaza)` and `yonetim` layouts put around every page.
+  `src/index.css` still holds the moved home sections' global classes (hero, section-title, btn) and its own
   `:root` colours; inside `.design-system` the tokens win.
   Components use `var(--…)` and never write a colour value; their styles are CSS Modules.
 - **Tests sit next to the code** they test (`format.ts` / `format.test.ts`).
@@ -40,6 +40,11 @@ app/(magaza)/       every page; layout.tsx sets the design system, the fonts and
   urunler/          the product list: page.tsx fetches
   urunler/[slug]/   one product's page: page.tsx fetches the product named in the address
   sepet/            the cart page: fetches nothing, CartContents reads the cart
+app/yonetim/        the producer screen, a plain folder (yonetim is in the address); layout.tsx sets
+                    the design system and the fonts, without the shop header
+  giris/            the login page; actions.ts holds login, the Server Action that keeps the
+                    session id in the zeydem_admin cookie (decision 008)
+  siparisler/       the orders page: asks GET /admin/me with the cookie's session id
 src/components/     presentational React components
 src/lib/            plain functions and types shared by components (formatting, Product, the cart
                     reducer in cart.ts); no React
