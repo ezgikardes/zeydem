@@ -1,139 +1,138 @@
-# Move the site from Vite to Next.js — spec
+# Siteyi Vite'tan Next.js'e taşımak: spec
 
-Issue: #3 · Technical task: nothing changes for the user.
+Issue: #3 · Teknik iş: kullanıcı için hiçbir şey değişmez.
 
-The next ticket reads products from a database. In Next.js that code runs on the server; in Vite
-it would run in the browser. Migrating first means the data code is written once.
+Bir sonraki bilet ürünleri veritabanından okuyor. Next.js'te bu kod sunucuda çalışır; Vite'ta
+tarayıcıda çalışırdı. Önce taşımak, veri kodunun bir kez yazılması demek.
 
 ---
 
-## 1. What this change does, and what it leaves alone
+## 1. Bu değişiklik ne yapar, neye dokunmaz
 
-### It does
+### Yapar
 
-- Replaces Vite with Next.js as the tool that runs and builds the site.
-- Moves the page entry from `index.html` + `src/main.jsx` + `src/App.jsx` into the Next.js
-  `app/` folder: one layout, one page.
-- Keeps every existing component working as it is: Header, Hero, Features, Tips, Products,
+- Siteyi çalıştıran ve build eden araç olarak Vite'ın yerine Next.js'i koyar.
+- Sayfa girişini `index.html` + `src/main.jsx` + `src/App.jsx` üçlüsünden Next.js'in `app/`
+  klasörüne taşır: bir layout, bir sayfa.
+- Mevcut her bileşeni olduğu gibi çalışır tutar: Header, Hero, Features, Tips, Products,
   Testimonials.
-- Builds the home page HTML on the server, so the product names are in the page source before
-  any JavaScript runs.
+- Ana sayfanın HTML'ini sunucuda oluşturur; böylece ürün adları, herhangi bir JavaScript
+  çalışmadan önce sayfa kaynağında bulunur.
 
-### It leaves alone
+### Dokunmaz
 
-| Left alone | Why |
+| Dokunulmayan | Neden |
 |---|---|
-| New pages or routes | Routing becomes possible, but no new URL is added here |
-| Reading products from a database | Next ticket |
-| The English version | Later ticket |
-| New colours, fonts, logo | Later ticket; the site must look the same |
-| `next/image` | It changes sizing and CSS; the site must look the same. Own ticket later |
-| Converting `.jsx` files to TypeScript | Not needed for the migration |
+| Yeni sayfalar veya route'lar | Yönlendirme mümkün hale gelir ama burada yeni bir URL eklenmez |
+| Ürünleri veritabanından okumak | Sonraki bilet |
+| İngilizce sürüm | İleriki bir bilet |
+| Yeni renkler, fontlar, logo | İleriki bir bilet; site aynı görünmeli |
+| `next/image` | Boyutlandırmayı ve CSS'i değiştirir; site aynı görünmeli. İleride kendi bileti olacak |
+| `.jsx` dosyalarını TypeScript'e çevirmek | Taşıma için gerekli değil |
 
 ---
 
-## 2. The interface — what goes in, what comes out
+## 2. Arayüz: ne girer, ne çıkar
 
-There is no new function or component. The interface is the shape of the project.
+Yeni bir fonksiyon ya da bileşen yok. Arayüz, projenin şeklidir.
 
-### In: today
+### Giren: bugün
 
 ```
-index.html          the HTML shell, the Rubik font link, <div id="root">
-src/main.jsx        mounts React into #root, imports index.css
+index.html          HTML iskeleti, Rubik font bağlantısı, <div id="root">
+src/main.jsx        React'i #root'a bağlar, index.css'i import eder
 src/App.jsx         Header + Home
-vite.config.js      Vite settings
+vite.config.js      Vite ayarları
 ```
 
-### Out: after
+### Çıkan: sonra
 
 ```
-app/layout.tsx      the HTML shell: <html lang="tr">, the Rubik font link, index.css
-app/page.tsx        Header + Home — what App.jsx did
-next.config.mjs     Next.js settings
+app/layout.tsx      HTML iskeleti: <html lang="tr">, Rubik font bağlantısı, index.css
+app/page.tsx        Header + Home; App.jsx'in yaptığı iş
+next.config.mjs     Next.js ayarları
 ```
 
-`src/components/`, `src/data/`, `src/utils.ts` and `src/index.css` stay where they are.
+`src/components/`, `src/data/`, `src/utils.ts` ve `src/index.css` oldukları yerde kalır.
 
-`src/pages/Home.jsx` moves to `src/components/Home.jsx`. In Next.js a folder named `pages` is not
-just a name: it marks the older routing system, and its presence made Next.js look for the app in
-`src/` instead of the project root. Found during the first build.
+`src/pages/Home.jsx`, `src/components/Home.jsx` olarak taşınır. Next.js'te `pages` adlı bir klasör
+sadece bir isim değildir: eski yönlendirme sistemini işaret eder ve varlığı, Next.js'in uygulamayı
+proje kökü yerine `src/` içinde aramasına yol açtı. İlk build sırasında fark edildi.
 
-### Commands
+### Komutlar
 
-| Command | Before | After |
+| Komut | Önce | Sonra |
 |---|---|---|
-| `npm run dev` | Vite dev server on port 5173 | Next.js dev server on port 3000 |
+| `npm run dev` | 5173 portunda Vite geliştirme sunucusu | 3000 portunda Next.js geliştirme sunucusu |
 | `npm run build` | Vite build | Next.js build |
-| `npm start` | — | serves the built site |
+| `npm start` | — | build edilmiş siteyi sunar |
 
-### Images
+### Görseller
 
-A static image import gives a different value in each tool:
+Statik bir görsel import'u her araçta farklı bir değer verir:
 
 | | Vite | Next.js |
 |---|---|---|
-| `import hero from './hero.png'` | a text path: `"/assets/hero-abc123.png"` | an object: `{ src, width, height }` |
+| `import hero from './hero.png'` | bir metin yolu: `"/assets/hero-abc123.png"` | bir nesne: `{ src, width, height }` |
 
-So every place that hands an imported image to `<img>` reads `.src` from it: `src={hero}` becomes
-`src={hero.src}`. That is 15 places in 5 components, and the two images in `src/data/products.ts`.
+Bu yüzden import edilmiş bir görseli `<img>`'ye veren her yer ondan `.src` okur: `src={hero}`,
+`src={hero.src}` olur. Bu, 5 bileşende 15 yer ve `src/data/products.ts` içindeki iki görsel demek.
 
-`Product.image` stays a `string`. The mock data passes `bottledOliveOil.src`, so `ProductList` does
-not change.
+`Product.image` bir `string` olarak kalır. Mock veri `bottledOliveOil.src` geçirir, böylece
+`ProductList` değişmez.
 
-The import stays, rather than moving images to `public/` as text paths, because an import of a
-file that does not exist fails the build. A wrong text path would only show up as a broken image
-on the live site.
-
----
-
-## 3. What must be true before, and what's guaranteed after
-
-### Before
-
-1. No component uses state, effects or event handlers. Every component can run on the server
-   without the `"use client"` marker.
-2. Every image is a static import from `src/assets/`.
-
-### After
-
-1. The home page looks the same as before: same sections, same order, same font, same images,
-   same prices.
-2. The HTML that the server sends for `/` already contains the product names and prices.
-3. `npm run build` succeeds.
-4. There is no `vite.config.js`, no `index.html`, no `src/main.jsx`, no `src/App.jsx`, and no
-   Vite package in `package.json`.
-5. The page title is "Zeydem" instead of "Vite + React". This is the only visible difference, and
-   it is on purpose.
+Görselleri metin yolu olarak `public/` klasörüne taşımak yerine import kalır, çünkü var olmayan bir
+dosyanın import'u build'i bozar. Yanlış bir metin yolu ise ancak canlı sitede kırık bir görsel
+olarak ortaya çıkardı.
 
 ---
 
-## 4. What can go wrong, and what happens when it does
+## 3. Önce ne doğru olmalı, sonra ne garanti edilir
 
-| What can go wrong | How we notice | What we do |
+### Önce
+
+1. Hiçbir bileşen state, effect veya olay yöneticisi kullanmıyor. Her bileşen `"use client"`
+   işareti olmadan sunucuda çalışabilir.
+2. Her görsel `src/assets/` içinden statik bir import.
+
+### Sonra
+
+1. Ana sayfa öncekiyle aynı görünür: aynı bölümler, aynı sıra, aynı font, aynı görseller, aynı
+   fiyatlar.
+2. Sunucunun `/` için gönderdiği HTML, ürün adlarını ve fiyatlarını zaten içerir.
+3. `npm run build` başarılı olur.
+4. `vite.config.js`, `index.html`, `src/main.jsx`, `src/App.jsx` yoktur ve `package.json` içinde
+   Vite paketi yoktur.
+5. Sayfa başlığı "Vite + React" yerine "Zeydem" olur. Görünen tek fark budur ve bilerek yapılmıştır.
+
+---
+
+## 4. Ne ters gidebilir, gittiğinde ne olur
+
+| Ne ters gidebilir | Nasıl fark ederiz | Ne yaparız |
 |---|---|---|
-| An image is passed to `<img>` without `.src` | The image is missing; the HTML says `src="[object Object]"` | Read `.src`. Every `<img>` is checked by eye after the move |
-| The Rubik font link is lost when `index.html` goes | Text falls back to the system font | The link moves into the `<head>` of `app/layout.tsx` |
-| `index.css` is imported from a component | Next.js refuses: global CSS may only be imported in the layout | Import it in `app/layout.tsx` only |
-| A folder named `pages` exists anywhere Next.js looks for routes | The build fails: `Cannot find module '../../src/app/page.js'` | Do not name a folder `pages`. `src/pages/` was renamed |
-| The ESLint config still loads the Vite plugin | `npm run lint` fails | Remove the Vite-only rule from the config |
-| An image file is renamed or deleted | — | The build fails with the missing file's name. This is wanted: it is the reason imports were kept |
+| Bir görsel `<img>`'ye `.src` olmadan verilir | Görsel görünmez; HTML'de `src="[object Object]"` yazar | `.src` okunur. Taşımadan sonra her `<img>` gözle kontrol edilir |
+| `index.html` kalkınca Rubik font bağlantısı kaybolur | Metin sistem fontuna düşer | Bağlantı `app/layout.tsx` dosyasının `<head>` kısmına taşınır |
+| `index.css` bir bileşenden import edilir | Next.js reddeder: global CSS yalnızca layout'ta import edilebilir | Yalnızca `app/layout.tsx` içinde import edilir |
+| Next.js'in route aradığı herhangi bir yerde `pages` adlı bir klasör vardır | Build bozulur: `Cannot find module '../../src/app/page.js'` | Hiçbir klasöre `pages` adı verilmez. `src/pages/` yeniden adlandırıldı |
+| ESLint ayarı hâlâ Vite eklentisini yüklüyor | `npm run lint` bozulur | Yalnızca Vite'a ait kural ayardan çıkarılır |
+| Bir görsel dosyası yeniden adlandırılır ya da silinir | — | Build, eksik dosyanın adını vererek bozulur. Bu istenen bir şey: import'ların tutulma sebebi bu |
 
-### Deliberately not handled here
+### Burada bilerek ele alınmayanlar
 
-- Image optimisation. `next/image` would make pages faster, but it is a visual change.
-- Server-side data loading. Nothing loads data yet; the next ticket does.
+- Görsel optimizasyonu. `next/image` sayfaları hızlandırırdı ama görsel bir değişiklik.
+- Sunucu tarafında veri yükleme. Henüz hiçbir şey veri yüklemiyor; bunu sonraki bilet yapacak.
 
 ---
 
-## Executable checks
+## Çalıştırılabilir kontroller
 
-**Check 1 · the normal path**
-- **Given** the site running on Next.js
-- **When** the server is asked for `/`
-- **Then** the HTML it sends back contains "Natürel Sızma Zeytinyağı · 1 L" and "400,00 TL"
+**Kontrol 1 · normal yol**
+- **Verilen:** Next.js üzerinde çalışan site
+- **Ne zaman:** sunucudan `/` istendiğinde
+- **O zaman:** geri gönderdiği HTML "Natürel Sızma Zeytinyağı · 1 L" ve "400,00 TL" içerir
 
-**Check 2 · something goes wrong**
-- **Given** an imported image file that has been renamed
-- **When** the site is built
-- **Then** the build fails and names the missing file
+**Kontrol 2 · bir şey ters gider**
+- **Verilen:** yeniden adlandırılmış, import edilmiş bir görsel dosyası
+- **Ne zaman:** site build edildiğinde
+- **O zaman:** build bozulur ve eksik dosyanın adını verir

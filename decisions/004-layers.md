@@ -1,30 +1,29 @@
-# 004 · The backend is split into layers that call one way
+# 004 · Backend tek yönde çağıran katmanlara ayrılır
 
-**Status:** Accepted
+**Durum:** Kabul edildi
 
-**Context:** The backend starts with ZEY-12. A Spring Boot app lets any class call any other:
-a controller can read the database itself, and an entity can be returned straight as JSON.
-Both work on the first day and leak later: column names reach the frontend, and the business
-rules end up scattered across controllers. The course's week 5 asks for layer boundaries that a
-test enforces.
+**Bağlam:** Backend ZEY-12 ile başlıyor. Bir Spring Boot uygulaması her sınıfın her sınıfı
+çağırmasına izin verir: bir controller veritabanını kendisi okuyabilir, bir entity doğrudan JSON
+olarak dönebilir. İkisi de ilk gün çalışır, sonra sızar: sütun adları frontend'e ulaşır, iş
+kuralları controller'lara dağılır. Bir testin denetlediği katman sınırları gerekiyor.
 
-**Options:**
-- **Package by layer:** `controller`, `service`, `repository`, `domain`, each holding that kind of
-  class for every feature.
-- **Package by feature:** `product`, `order`, each holding its own controller, service and
-  repository.
-- **No rule:** keep classes where they fall and rely on review.
+**Seçenekler:**
+- **Katmana göre paket:** `controller`, `service`, `repository`, `domain`; her biri her özellik
+  için o türden sınıfları tutar.
+- **Özelliğe göre paket:** `product`, `order`; her biri kendi controller, service ve
+  repository'sini tutar.
+- **Kural yok:** sınıflar düştükleri yerde kalır, gözden geçirmeye güvenilir.
 
-**Decision:** Package by layer, under `com.zeydem`:
+**Karar:** `com.zeydem` altında katmana göre paket:
 
 ```mermaid
 flowchart TD
-    controller["controller<br/>HTTP in and out,<br/>errors as ProblemDetail"]
-    service["service<br/>the rules; turns entities into DTOs"]
-    repository["repository<br/>Spring Data interfaces"]
-    domain["domain<br/>JPA entities"]
-    dto["dto<br/>the shape of each answer"]
-    payment["payment<br/>what is behind PaymentGateway"]
+    controller["controller<br/>HTTP giriş çıkış,<br/>ProblemDetail olarak hatalar"]
+    service["service<br/>kurallar; entity'leri DTO'ya çevirir"]
+    repository["repository<br/>Spring Data arayüzleri"]
+    domain["domain<br/>JPA entity'leri"]
+    dto["dto<br/>her cevabın biçimi"]
+    payment["payment<br/>PaymentGateway'in arkasındaki"]
 
     controller --> service
     controller --> dto
@@ -35,34 +34,34 @@ flowchart TD
     payment --> service
 ```
 
-- A controller calls only services. It never sees a repository or an entity.
-- A service returns DTOs, so an entity never leaves the service and repository layers.
-- The DTOs (`ProductResponse`…) live in their own `dto` package, next to the others: both the
-  controller and the service use them, so they belong to neither. A DTO depends on nothing in
-  the other layers; it is the shape of the HTTP answer, written as a record.
-- The one handler that turns every error into a `ProblemDetail` lives in `controller`.
-- **The payment seam (ZEY-25):** `PaymentGateway`, the interface the order needs, lives in
-  `service`, because the side that uses it owns it. What is behind it (the fake that always pays,
-  iyzico in ZEY-41) lives in `payment`, which may reach into `service` to implement it. Nothing
-  reaches into `payment`, so `OrderService` cannot know which provider takes the money.
-- An ArchUnit test checks the arrows. A class that breaks one turns the build red and is named
-  in the failure.
+- Bir controller yalnızca service'leri çağırır. Repository'yi de entity'yi de hiç görmez.
+- Bir service DTO döner; böylece bir entity service ve repository katmanlarından hiç çıkmaz.
+- DTO'lar (`ProductResponse`…) diğerlerinin yanında, kendi `dto` paketinde durur: onları hem
+  controller hem service kullanır, yani ikisinden birine ait değildir. Bir DTO diğer katmanlardaki
+  hiçbir şeye bağımlı olmaz; HTTP cevabının biçimidir ve record olarak yazılır.
+- Her hatayı bir `ProblemDetail`'e çeviren tek handler `controller` içinde durur.
+- **Ödeme seam'i (ZEY-25):** siparişin ihtiyaç duyduğu arayüz `PaymentGateway`, `service`
+  içindedir, çünkü onu kullanan taraf sahiplenir. Arkasındaki (hep ödeyen sahte, ZEY-41'de iyzico)
+  `payment` içindedir; onu uygulamak için `service`'e uzanabilir. `payment`'a hiçbir şey uzanmaz,
+  bu yüzden `OrderService` parayı hangi sağlayıcının aldığını bilemez.
+- Okları bir ArchUnit testi denetler. Birini bozan bir sınıf build'i kırmızıya çevirir ve hatada
+  adıyla geçer.
 
-**Why this option:**
-- The MVP has few features (products, orders, login); five packages stay small and each layer
-  can be read in one place.
-- Layers by package give ArchUnit a simple rule to check: "classes in `..controller..` do not
-  depend on `..repository..` or `..domain..`".
-- A rule in a test does not depend on anyone remembering it.
+**Neden bu seçenek:**
+- MVP'nin az özelliği var (ürünler, siparişler, giriş); beş paket küçük kalır ve her katman tek
+  bir yerde okunabilir.
+- Paketlere göre katmanlar ArchUnit'e denetleyeceği basit bir kural verir: "`..controller..`
+  içindeki sınıflar `..repository..` ya da `..domain..`'e bağımlı olmaz".
+- Bir testteki kural, birinin onu hatırlamasına bağlı değildir.
 
-**Evidence:** `docs/architecture.md`, "Boundaries": controllers return DTOs, layers go one way,
-ArchUnit fails the build on a controller that calls a repository.
+**Kanıt:** `docs/architecture.md`, "Boundaries": controller'lar DTO döner, katmanlar tek yönde
+gider, ArchUnit repository çağıran bir controller'da build'i düşürür.
 
-**Trade-off accepted:**
-- One feature is spread over five packages; a change to products touches several folders.
-- A service maps every entity to a DTO, even when the two look the same today.
-- Package by layer gets crowded as features grow.
+**Kabul edilen bedel:**
+- Bir özellik beş pakete dağılır; ürünlerde bir değişiklik birkaç klasöre dokunur.
+- Bir service her entity'yi bir DTO'ya çevirir; ikisi bugün aynı görünse bile.
+- Katmana göre paket, özellikler büyüdükçe kalabalıklaşır.
 
-**Revisit when:** a package holds so many classes that finding one feature's code is slow,
-usually around the point a second large feature (orders, ZEY-25) is in. Package by feature,
-with the same layers inside each, is the next step.
+**Ne zaman yeniden bakılır:** bir paket bir özelliğin kodunu bulmanın yavaşladığı kadar çok
+sınıf tuttuğunda; genelde ikinci büyük özellik (siparişler, ZEY-25) girdiğinde. Sonraki adım,
+içinde aynı katmanlar olan özelliğe göre paket.

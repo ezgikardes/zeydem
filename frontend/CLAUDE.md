@@ -1,80 +1,80 @@
-# Frontend notes
+# Frontend notları
 
-The Next.js site. Repo-wide rules are in `../CLAUDE.md`.
+Next.js sitesi. Tüm repo için geçerli kurallar `../CLAUDE.md` içinde.
 
-## Rules
+## Kurallar
 
-- **Components do not fetch data.** They take props. Data loading lives outside them, so a
-  component can be tested without a database or the backend.
-- **Interface text is Turkish.** English is planned as a second language; do not hardcode English
-  strings in components.
-- **Only pages talk to the backend.** A page fetches `${BACKEND_URL}/…` on the server and passes
-  the result down as props. `BACKEND_URL` has no `NEXT_PUBLIC_` prefix, so it never reaches the
-  browser. Locally it lives in `.env.local` (`BACKEND_URL=http://localhost:8080`, ignored by git).
-- **Colours come from the design tokens.** `src/styles/tokens.css` defines them on the
-  `.design-system` class, which the `(magaza)` and `yonetim` layouts put around every page.
-  `src/index.css` still holds the moved home sections' global classes (hero, section-title, btn) and its own
-  `:root` colours; inside `.design-system` the tokens win.
-  Components use `var(--…)` and never write a colour value; their styles are CSS Modules.
-- **Tests sit next to the code** they test (`format.ts` / `format.test.ts`).
-- **The cart lives in the browser.** `CartProvider` in the root layout holds it; components read
-  it with `useCart()`, which throws outside a provider. The rules are in `src/lib/cart.ts` and
-  `docs/features/cart/spec.md`. The provider keeps the cart in `localStorage` under
-  `zeydem-cart-v1` (`src/lib/cartStorage.ts`): it reads after the first render and never writes
-  before that read. Tests that render it clear `localStorage` first.
-- **Money is added up in whole kuruş.** A price stays text (`"450.00"`, decision 005);
-  `src/lib/money.ts` turns it into kuruş to calculate and back into text to show with
-  `formatPrice`. Never `parseFloat` or `Number(price) * 100`.
+- **Bileşenler veri çekmez.** Prop alırlar. Veri yükleme bileşenlerin dışında yaşar; böylece bir
+  bileşen veritabanı ya da backend olmadan test edilebilir.
+- **Arayüz metinleri Türkçedir.** İkinci dil olarak İngilizce planlanıyor; bileşenlere İngilizce
+  metin gömme.
+- **Backend'le yalnızca sayfalar konuşur.** Sayfa `${BACKEND_URL}/…` adresine sunucuda istek atar,
+  sonucu prop olarak aşağı verir. `BACKEND_URL`'in başında `NEXT_PUBLIC_` yok, bu yüzden tarayıcıya
+  hiç ulaşmaz. Yerelde `.env.local` içindedir (`BACKEND_URL=http://localhost:8080`, git yok sayar).
+- **Renkler tasarım token'larından gelir.** `src/styles/tokens.css` onları
+  `.design-system` sınıfında tanımlar; `(magaza)` ve `yonetim` layout'ları bu sınıfı her sayfanın
+  çevresine koyar. `src/index.css` hâlâ taşınan ana sayfa bölümlerinin global sınıflarını (hero,
+  section-title, btn) ve kendi `:root` renklerini tutar; `.design-system` içinde token'lar kazanır.
+  Bileşenler `var(--…)` kullanır, hiçbir zaman renk değeri yazmaz; stilleri CSS Modules'tır.
+- **Testler test ettikleri kodun yanında durur** (`format.ts` / `format.test.ts`).
+- **Sepet tarayıcıda yaşar.** Onu kök layout'taki `CartProvider` tutar; bileşenler `useCart()` ile
+  okur, provider dışında çağrılırsa hata fırlatır. Kurallar `src/lib/cart.ts` ve
+  `docs/features/cart/spec.md` içinde. Provider sepeti `localStorage`'da `zeydem-cart-v1`
+  altında tutar (`src/lib/cartStorage.ts`): ilk çizimden sonra okur, o okumadan önce asla yazmaz.
+  Onu çizen testler önce `localStorage`'ı temizler.
+- **Para tam kuruşla toplanır.** Fiyat metin olarak kalır (`"450.00"`, karar 005);
+  `src/lib/money.ts` onu hesaplamak için kuruşa, göstermek için `formatPrice`'a gidecek metne
+  çevirir. Asla `parseFloat` ya da `Number(price) * 100` kullanılmaz.
 
-## Shape
+## Yapı
 
 ```
-app/                Next.js entry: layout.tsx (HTML shell, holds the CartProvider, imports
-                    index.css)
-app/(magaza)/       every page; layout.tsx sets the design system, the fonts and the header
-                    (SiteHeader). The folder name is not part of the URL
-  page.tsx          the home page: Hero, the products (fetched; a failure shows only in that
-                    section), Testimonials
-  zeytinyagi/       the olive oil page: Features and Tips, fetches nothing
-  badem/            the almond page: a placeholder for now
-  urunler/          the product list: page.tsx fetches
-  urunler/[slug]/   one product's page: page.tsx fetches the product named in the address
-  sepet/            the cart page: fetches nothing, CartContents reads the cart
-app/yonetim/        the producer screen, a plain folder (yonetim is in the address); layout.tsx sets
-                    the design system and the fonts, without the shop header
-  giris/            the login page; actions.ts holds login, the Server Action that keeps the
-                    session id in the zeydem_admin cookie (decision 008)
-  siparisler/       the orders page: asks GET /admin/me with the cookie's session id
-src/components/     presentational React components
-src/lib/            plain functions and types shared by components (formatting, Product, the cart
-                    reducer in cart.ts); no React
-src/styles/         tokens.css, the colours of docs/features/design/design-system.md
-public/products/    product photos; the database stores only their paths
-tests/              Jest setup and mocks for styles and images
+app/                Next.js girişi: layout.tsx (HTML iskeleti, CartProvider'ı tutar, index.css'i
+                    import eder)
+app/(magaza)/       mağazanın bütün sayfaları; layout.tsx tasarım sistemini, fontları ve header'ı (SiteHeader)
+                    kurar. Klasör adı adrese eklenmez
+  page.tsx          ana sayfa: Hero, ürünler (çekilir; hata yalnızca o bölümde görünür),
+                    Testimonials
+  zeytinyagi/       zeytinyağı sayfası: Features ve Tips, veri çekmez
+  badem/            badem sayfası: şimdilik yer tutucu
+  urunler/          ürün listesi: page.tsx veriyi çeker
+  urunler/[slug]/   tek ürünün sayfası: page.tsx adreste adı geçen ürünü çeker
+  sepet/            sepet sayfası: veri çekmez, sepeti CartContents okur
+app/yonetim/        üretici ekranı, düz klasör (yonetim adreste); layout.tsx tasarım sistemini ve
+                    fontları kurar, mağaza header'ı olmadan
+  giris/            giriş sayfası; actions.ts'teki login, oturum numarasını zeydem_admin
+                    çerezinde tutan Server Action (karar 008)
+  siparisler/       siparişler sayfası: çerezdeki numarayla GET /admin/me'ye sorar
+src/components/     görsel React bileşenleri
+src/lib/            bileşenlerin paylaştığı düz fonksiyonlar ve tipler (biçimlendirme, Product, cart.ts'teki
+                    sepet reducer'ı); React yok
+src/styles/         tokens.css, docs/features/design/design-system.md'deki renkler
+public/products/    ürün fotoğrafları; veritabanı yalnızca yollarını tutar
+tests/              Jest kurulumu, stiller ve görseller için mock'lar
 ```
 
-## Commands
+## Komutlar
 
-Run them inside `frontend/`.
+`frontend/` içinde çalıştır.
 
 ```bash
 npm test          # Jest
-npm run dev       # Next.js dev server, port 3000
+npm run dev       # Next.js geliştirme sunucusu, port 3000
 npm run build     # production build
 npm run lint      # ESLint
 ```
 
-`npm run dev` and `npm run build` write to the same `.next` folder: stop the dev server before a
-build, or its styles break until `.next` is deleted.
+`npm run dev` ve `npm run build` aynı `.next` klasörüne yazar: build'den önce dev sunucusunu durdur,
+yoksa `.next` silinene kadar stiller bozulur.
 
-## Next.js notes
+## Next.js notları
 
-- Components run on the server unless a file starts with `"use client"`. Add it only to a
-  component that needs state, effects or event handlers.
-- An imported image is an object in Next.js: pass `photo.src` to `<img>`, not `photo`.
-- Never name a folder `pages`. Next.js reads it as the older routing system.
-- A folder is a part of the address and `page.tsx` is the page there. A folder in brackets
-  (`[slug]`) matches any value; the page reads it from `params`, which Next.js 15 passes as a
-  promise to `await`.
-- A folder in parentheses (`(magaza)`) is a route group: the pages inside share its layout, and
-  the name is left out of the URL.
+- Bir dosya `"use client"` ile başlamadıkça bileşenler sunucuda çalışır. Bunu yalnızca state,
+  effect veya olay yöneticisi gereken bileşenlere ekle.
+- Next.js'te import edilen bir görsel bir nesnedir: `<img>`'ye `photo` değil `photo.src` ver.
+- Hiçbir klasöre `pages` adını verme. Next.js bunu eski yönlendirme sistemi olarak okur.
+- Klasör adresin bir parçasıdır, `page.tsx` oradaki sayfadır. Köşeli parantezli bir klasör
+  (`[slug]`) her değerle eşleşir; sayfa değeri `params`'tan okur, Next.js 15 onu `await`
+  edilecek bir promise olarak verir.
+- Parantezli bir klasör (`(magaza)`) bir route group'tur: içindeki sayfalar onun layout'unu
+  paylaşır, adı adrese eklenmez.

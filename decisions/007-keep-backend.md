@@ -1,52 +1,53 @@
-# 007 · Keep the backend; the producer edits products in the producer screen
+# 007 · Backend kalıyor; üretici ürünleri üretici ekranından düzenler
 
-**Status:** Accepted
+**Durum:** Kabul edildi
 
-**Context:** The site is a Next.js frontend on Vercel and a Spring Boot backend with PostgreSQL
-on Render. The backend serves the products, takes the orders and checks every iyzico payment.
-Today a product or a price can be changed only by a developer, in the database. A project review
-suggested a lighter stack: product data in Google Sheets, and Formspree to receive forms. The
-concerns behind it are real:
-- the farm cannot change its own products and prices;
-- the backend costs money to host, and on the free plan it sleeps (the first request after a
-  pause waited over 70 seconds);
-- three systems is a lot for one small shop.
+**Bağlam:** Site, Vercel'de bir Next.js frontend'i ve Render'da PostgreSQL'li bir Spring Boot
+backend'inden oluşuyor. Ürünleri backend veriyor, siparişleri o alıyor ve her iyzico ödemesini o
+doğruluyor. Bugün bir ürünü ya da fiyatı yalnızca bir geliştirici, veritabanında değiştirebiliyor.
+Bir proje değerlendirmesinde daha hafif bir yapı önerildi: ürün verisi Google Sheets'te, formları
+almak için Formspree. Arkasındaki kaygılar gerçek:
+- çiftlik kendi ürünlerini ve fiyatlarını değiştiremiyor;
+- backend'i barındırmak para tutuyor ve ücretsiz planda uyuyor (aradan sonra ilk istek 70
+  saniyeden uzun bekledi);
+- tek bir küçük dükkân için üç sistem çok.
 
-**Options:**
-- **A. Replace the backend:** products in a Google Sheet, orders and messages through Formspree.
-- **B. Keep the backend, a Google Sheet as the product source:** the farm edits the sheet, the
-  backend reads it on a schedule and writes the products to its database.
-- **C. Keep the backend, product editing in the producer screen:** behind the producer login
-  (ZEY-28), the producer changes a product's price and details.
-- Separately, for a contact form: **Formspree**, or **no form**, only the contact details shown.
+**Seçenekler:**
+- **A. Backend'i kaldırmak:** ürünler bir Google Sheet'te, siparişler ve mesajlar Formspree'den.
+- **B. Backend kalır, ürünlerin kaynağı bir Google Sheet olur:** çiftlik tabloyu düzenler, backend
+  onu belli aralıklarla okuyup ürünleri kendi veritabanına yazar.
+- **C. Backend kalır, ürün düzenleme üretici ekranına gelir:** üretici girişinin (ZEY-28)
+  arkasında üretici bir ürünün fiyatını ve bilgisini değiştirir.
+- Ayrıca iletişim formu için: **Formspree** ya da **form yok**, yalnızca iletişim bilgileri.
 
-**Decision:** C. The backend stays; editing products and prices becomes a producer story
-(ZEY-49). No Formspree: the contact section (ZEY-36) shows the phone, WhatsApp and e-mail. If a
-form is wanted later, it sends through the e-mail service the order summary brings (ZEY-40).
+**Karar:** C. Backend kalıyor; ürün ve fiyat düzenleme bir üretici hikâyesi oluyor (ZEY-49).
+Formspree yok: iletişim bölümü (ZEY-36) telefon, WhatsApp ve e-postayı gösterir. İleride form
+istenirse, sipariş özetiyle gelen e-posta servisi üzerinden gönderir (ZEY-40).
 
-**Why this option:**
-- **Payment needs a server.** A payment counts only after the backend checks it with iyzico using
-  the secret key (PENDING → PAID, ZEY-41). A form service cannot check a payment, give an order
-  number or tie an order to its payment.
-- **Prices come from the server.** The order total is computed from the prices the backend holds;
-  a price sent by the browser is ignored (ZEY-25). That rule needs something the customer cannot
-  edit.
-- **Personal data stays in one place.** Addresses and phone numbers live in our database, not in
-  a shared spreadsheet or a third party's form inbox, where one wrong share exposes them.
-- **No new service or account.** C adds code, not a dependency; B would add a Google API key and
-  a sync job that can fail quietly.
-- **Most of the project's engineering is in the backend:** the layers and their checks (ADR 004),
-  the contract, the payment integration.
+**Neden bu seçenek:**
+- **Ödeme bir sunucu ister.** Bir ödeme, backend onu gizli anahtarla iyzico'ya doğrulattıktan sonra
+  sayılır (PENDING → PAID, ZEY-41). Bir form servisi ödemeyi doğrulayamaz, sipariş numarası
+  veremez, siparişi ödemesine bağlayamaz.
+- **Fiyatlar sunucudan gelir.** Sipariş toplamı backend'in bildiği fiyatlarla hesaplanır;
+  tarayıcının gönderdiği fiyat yok sayılır (ZEY-25). Bu kural, müşterinin değiştiremeyeceği bir
+  yer ister.
+- **Kişisel veri tek yerde kalır.** Adresler ve telefonlar bizim veritabanımızda durur; tek bir
+  yanlış paylaşımın açığa çıkaracağı ortak bir tabloda ya da başka bir şirketin form kutusunda değil.
+- **Yeni servis ya da hesap yok.** C kod ekler, bağımlılık eklemez; B bir Google API anahtarı ve
+  sessizce bozulabilecek bir eşitleme işi eklerdi.
+- **Projenin mühendisliğinin çoğu backend'de:** katmanlar ve kontrolleri (ADR 004), kontrat,
+  ödeme entegrasyonu.
 
-**Evidence:** the order flow already ignores the browser's prices and checks payments server
-side (ZEY-25, ZEY-41). The farm has a handful of products, so a form per product is enough; no
-bulk editing is needed yet.
+**Kanıt:** sipariş akışı zaten tarayıcının fiyatlarını yok sayıyor ve ödemeleri sunucuda
+doğruluyor (ZEY-25, ZEY-41). Çiftliğin birkaç ürünü var; ürün başına bir form yeterli, toplu
+düzenleme henüz gerekmiyor.
 
-**Trade-off accepted:**
-- More code: a contract, a backend endpoint and a screen, all behind the login. Until F4 is done,
-  prices are still changed by a developer.
-- Hosting the backend still costs money; going live needs the paid plan (ZEY-38).
-- A spreadsheet is more familiar to the farm than a screen we build.
+**Kabul edilen bedel:**
+- Daha çok kod: bir kontrat, bir backend endpoint'i ve bir ekran, hepsi girişin arkasında. F4
+  bitene kadar fiyatları yine bir geliştirici değiştirir.
+- Backend'i barındırmak yine para tutuyor; canlıya çıkmak ücretli planı gerektiriyor (ZEY-38).
+- Bir tablo, çiftlik için bizim kuracağımız bir ekrandan daha tanıdık.
 
-**Revisit when:** the farm needs to edit many products at once (then B's import fits beside C),
-the hosting cost becomes a problem, or a contact form is needed before the e-mail service exists.
+**Yeniden düşün:** çiftlik çok sayıda ürünü bir kerede düzenlemek isterse (o zaman B'nin içe
+aktarması C'nin yanına oturur), barındırma maliyeti sorun olursa ya da e-posta servisi gelmeden
+bir iletişim formu gerekirse.

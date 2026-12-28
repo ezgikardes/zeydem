@@ -1,36 +1,36 @@
-# Architecture
+# Mimari
 
-How the MVP is put together: who uses it, which parts run where, and what the data looks like.
-Points still open are marked **⚑** with the ticket that decides them. The page layouts are in
-`docs/features/design/sketches/`.
+MVP'nin nasıl kurulduğu: kimler kullanıyor, hangi parçalar nerede çalışıyor, veri neye
+benziyor. Henüz açık olan noktalar **⚑** ile, onları belirleyecek biletle birlikte
+işaretlidir. Sayfa yerleşimleri `docs/features/design/sketches/` klasöründe.
 
-## Context
+## Bağlam
 
-Who uses the shop, and which outside systems it depends on.
+Dükkânı kimler kullanıyor ve dükkân hangi dış sistemlere bağlı.
 
 ```mermaid
 flowchart LR
-    customer(["Customer<br/>browses, orders, pays"])
-    producer(["Producer<br/>reads the orders"])
-    shop["Zeydem shop"]
-    payment["Payment provider<br/>test mode ⚑ ZEY-25"]
+    customer(["Müşteri<br/>ürünlere bakar, sipariş verir, öder"])
+    producer(["Üretici<br/>siparişleri okur"])
+    shop["Zeydem dükkânı"]
+    payment["Ödeme sağlayıcısı<br/>test modu ⚑ ZEY-25"]
 
-    customer -- "products, cart, checkout" --> shop
-    producer -- "logs in, order list" --> shop
-    shop -- "takes the card payment" --> payment
+    customer -- "ürünler, sepet, ödeme" --> shop
+    producer -- "giriş, sipariş listesi" --> shop
+    shop -- "kartla ödemeyi alır" --> payment
 ```
 
-No customer accounts, no email, no shipping integration (see `docs/plan.md`).
+Müşteri hesabı ve kargo entegrasyonu yok (bkz. `docs/plan.md`); sipariş e-postası ZEY-40'ta gelecek.
 
-## Containers
+## Konteynerler
 
-The parts that run separately, and how they talk.
+Ayrı ayrı çalışan parçalar ve birbirleriyle nasıl konuştukları.
 
 ```mermaid
 flowchart LR
-    browser["Browser"]
+    browser["Tarayıcı"]
     subgraph vercel["Vercel"]
-        next["Next.js frontend<br/>pages rendered on the server"]
+        next["Next.js frontend<br/>sayfalar sunucuda oluşturulur"]
     end
     subgraph render["Render"]
         api["Spring Boot backend<br/>Java 17, REST + JSON"]
@@ -38,57 +38,56 @@ flowchart LR
     subgraph neon["Neon"]
         db[("PostgreSQL")]
     end
-    payment["Payment provider ⚑ ZEY-25"]
+    payment["Ödeme sağlayıcısı ⚑ ZEY-25"]
 
     browser -- "HTTPS" --> next
-    next -- "REST, contract in OpenAPI" --> api
+    next -- "REST, kontrat OpenAPI'de" --> api
     api -- "JPA" --> db
-    api -- "payment request" --> payment
+    api -- "ödeme isteği" --> payment
 ```
 
-| Container | Holds | Does not hold |
+| Konteyner | Tuttuğu | Tutmadığı |
 |---|---|---|
-| Next.js frontend | Pages, components, the cart (in the browser's storage) | Prices it trusts, stock, orders |
-| Spring Boot backend | Products, orders, the producer login, the payment call | HTML, display text |
-| PostgreSQL | Products, orders, order lines | Card details (they stay with the provider) |
+| Next.js frontend | Sayfalar, bileşenler, sepet (tarayıcının deposunda) | Güvendiği fiyatlar, stok, siparişler |
+| Spring Boot backend | Ürünler, siparişler, üretici girişi, ödeme çağrısı | HTML, ekran metinleri |
+| PostgreSQL | Ürünler, siparişler, sipariş satırları | Kart bilgileri (sağlayıcıda kalır) |
 
-Locally the backend uses PostgreSQL 18 installed with the EDB installer; the live one is on Neon. The
-schema is created by Hibernate from the entities, and sample products come from an idempotent
-seed SQL (ZEY-12).
+Yerelde backend EDB kurulum programıyla kurulmuş PostgreSQL 18 kullanır; canlıdaki Neon'da. Şemayı
+Hibernate entity'lerden oluşturur, örnek ürünler tekrar çalıştırılabilir bir seed SQL'den
+gelir (ZEY-12).
 
-## Boundaries
+## Sınırlar
 
-- **The browser does not call the backend.** Pages fetch on the Next.js server, so the backend
-  address stays private and no CORS setup is needed. The one exception, if the provider needs
-  it, is the payment provider calling the backend back (ZEY-25).
-- **The contract comes first.** Each endpoint's request, response and errors are written in
-  OpenAPI before either side. The frontend reads only contract fields.
-- **Entities stay inside the backend.** Controllers return DTOs; column names, SQL and stack
-  traces never cross. Errors use one shape, `ProblemDetail`, with the right HTTP status.
-- **An error is not an empty list.** An empty list means "no products"; an error means "we do
-  not know". The frontend shows them differently (ZEY-14, ZEY-15).
-- **The server decides the price.** An order carries product ids and quantities; the backend
-  looks up the prices and computes the total (ZEY-25).
-- **Layers go one way.** In the backend: controller → service → repository. ArchUnit fails the
-  build if a controller calls a repository directly (ZEY-12).
-- **Components do not fetch.** Frontend components take props, so they can be tested without
-  the backend.
-- **Secrets stay on the server.** Payment keys and the producer password hash live in the
-  backend's environment, never in a `NEXT_PUBLIC_` variable.
+- **Tarayıcı backend'i çağırmaz.** Sayfalar veriyi Next.js sunucusunda çeker; böylece backend
+  adresi gizli kalır ve CORS ayarı gerekmez. Tek istisna, sağlayıcı gerektirirse, ödeme
+  sağlayıcısının backend'e geri dönüşüdür (ZEY-25).
+- **Önce kontrat.** Her endpoint'in isteği, cevabı ve hataları iki taraftan önce OpenAPI'de
+  yazılır. Frontend yalnızca kontrattaki alanları okur.
+- **Entity'ler backend'in içinde kalır.** Controller'lar DTO döner; kolon adları, SQL ve stack
+  trace sınırı geçmez. Hatalar tek biçimdedir, `ProblemDetail`, doğru HTTP koduyla.
+- **Hata boş liste değildir.** Boş liste "ürün yok", hata "bilmiyoruz" demektir. Frontend
+  ikisini farklı gösterir (ZEY-14, ZEY-15).
+- **Fiyata sunucu karar verir.** Sipariş ürün id'lerini ve adetleri taşır; fiyatları backend
+  bulur ve toplamı hesaplar (ZEY-25).
+- **Katmanlar tek yönlüdür.** Backend'de: controller → service → repository. Controller
+  repository'yi doğrudan çağırırsa ArchUnit build'i kırar (ZEY-12).
+- **Bileşenler veri çekmez.** Frontend bileşenleri props alır; backend olmadan test edilebilir.
+- **Sırlar sunucuda kalır.** Ödeme anahtarları ve üretici şifresinin hash'i backend'in ortam
+  değişkenlerinde durur, asla `NEXT_PUBLIC_` önekli bir değişkende değil.
 
-## Domain model
+## Alan modeli
 
 ```mermaid
 classDiagram
     class Product {
         id
-        slug : unique, readable
+        slug : benzersiz, okunur
         name
         description
-        category : olive oil | almonds
-        amount : number, 1 or 500
+        category : zeytinyağı | badem
+        amount : sayı, 1 ya da 500
         unit : L | g | kg
-        price : TL, two decimals
+        price : TL, iki ondalık
         photo
         stock
     }
@@ -105,8 +104,8 @@ classDiagram
         createdAt
     }
     class OrderLine {
-        productName : copied
-        unitPrice : copied
+        productName : kopya
+        unitPrice : kopya
         quantity
         lineTotal
     }
@@ -119,26 +118,26 @@ classDiagram
     OrderLine "*" --> "1" Product
 ```
 
-- **One product per size.** "Naturel Sızma Zeytinyağı 1 L" and "… 5 L" are separate products
-  with their own slug, price and stock. Switching sizes on one page is out of the MVP.
-- **Prices are TL with two decimals:** `NUMERIC(10,2)` in the database, `BigDecimal` in Java.
-- **Amount and unit are separate fields,** not one text like "1 L". The page joins them for
-  display; kept apart, they allow a price per litre or kilo if one has to be shown, without
-  changing the contract.
-- **An order line copies the product's name and price.** A later price change must not change
-  a past order.
-- **The order status** moves PENDING → PAID or PENDING → FAILED. The states and the payment
-  flow are drawn in the ZEY-25 spec.
-- **ProducerAccount** is the single login. Where it is stored and how the session works:
+- **Her boyut ayrı bir ürün.** "Naturel Sızma Zeytinyağı 1 L" ve "… 5 L" kendi slug'ı, fiyatı
+  ve stoğu olan ayrı ürünlerdir. Aynı sayfada boyut değiştirmek MVP'de yok.
+- **Fiyatlar iki ondalıklı TL'dir:** veritabanında `NUMERIC(10,2)`, Java'da `BigDecimal`.
+- **Miktar ve birim ayrı alanlardır,** "1 L" gibi tek bir metin değil. Sayfa ikisini birleştirip
+  gösterir; ayrı durdukları için litre ya da kilo fiyatı gösterilmesi gerekirse kontrat
+  değişmeden hesaplanabilir.
+- **Sipariş satırı ürünün adını ve fiyatını kopyalar.** Sonradan değişen bir fiyat geçmiş bir
+  siparişi değiştirmemeli.
+- **Sipariş durumu** PENDING → PAID ya da PENDING → FAILED ilerler. Durumlar ve ödeme akışı
+  ZEY-25 spec'inde çizilir.
+- **ProducerAccount** tek giriş hesabıdır. Nerede tutulacağı ve oturumun nasıl çalışacağı:
   ⚑ ZEY-28.
 
-Which tickets add which fields:
+Hangi bilet hangi alanı ekliyor:
 
-| Field | Ticket |
+| Alan | Bilet |
 |---|---|
 | `Product`: name, photo, price, amount, unit | ZEY-12 |
 | `Product`: slug, description | ZEY-13 |
-| `Product`: stock | ZEY-19 (decremented at order time in ZEY-27) |
+| `Product`: stock | ZEY-19 (sipariş anında ZEY-27'de düşülür) |
 | `Product`: category | ZEY-34 |
 | `Order`, `OrderLine`, status | ZEY-25 |
 | `ProducerAccount` | ZEY-28 |

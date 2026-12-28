@@ -1,41 +1,41 @@
-# ZEY-xx: <the user outcome, in one sentence>
+# ZEY-xx: <kullanıcı çıktısı, tek cümle>
 
-Copy this file to `docs/features/<feature>/spec.md` and fill it in before any test or code.
-The spec grows with the ticket: start with the data, add the interface when you get there.
-Delete a section only if it truly does not apply.
+Bu dosyayı `docs/features/<feature>/spec.md` olarak kopyala ve testten, koddan önce doldur. Spec
+biletle birlikte büyür: önce veriyle başla, arayüze gelince arayüzü ekle. Bir bölümü yalnızca
+gerçekten geçerli değilse sil.
 
-## Interface
+## Arayüz
 
-What goes in and what comes back: the endpoint shape for the backend, the props for a component.
+Ne girer, ne döner: backend için endpoint biçimi, bileşen için prop'lar.
 
-## Preconditions and postconditions
+## Ön koşullar ve son koşullar
 
-What must be true before it runs, and what is guaranteed after.
+Çalışmadan önce ne doğru olmalı, sonra ne garanti edilir.
 
-## Invariants
+## Değişmezler
 
-What must never change while it happens.
+İş sürerken asla değişmemesi gerekenler.
 
-## Failure modes
+## Hata durumları
 
-- **Invalid input:** what is refused, and what the person sees.
-- **The other side does not answer:** how long we wait, whether we retry, what we check in the
-  answer before using it, and what the person sees.
+- **Geçersiz girdi:** ne reddedilir, kişi ne görür.
+- **Karşı taraf cevap vermezse:** ne kadar beklenir, tekrar denenir mi, cevap kullanılmadan önce
+  neye bakılır, kişi ne görür.
 
-## Flow (only if something waits)
+## Akış (yalnızca bir şey bekleniyorsa)
 
-When the screen waits for an answer whose result changes what it shows: the states, and the
-success and failure branches as a sequence diagram.
+Ekran, sonucu gösterdiğini değiştiren bir cevabı bekliyorsa: durumlar, başarılı ve başarısız dallar
+sequence diyagramı olarak.
 
-## Checks
+## Kontroller
 
-- **Given** … **When** … **Then** …  (happy path)
-- **Given** … **When** … **Then** …  (something going wrong)
+- **Verilen** … **Ne zaman** … **O zaman** …  (başarılı yol)
+- **Verilen** … **Ne zaman** … **O zaman** …  (bir şey ters giderse)
 
-## Must still work
+## Çalışmaya devam etmesi gerekenler
 
-The nearby behaviour this change could break, and how it is checked.
+Bu değişikliğin bozabileceği yakın davranışlar ve nasıl kontrol edildikleri.
 
-## Out of scope
+## Kapsam dışı
 
-What this change does not touch.
+Bu değişikliğin dokunmadığı şeyler.

@@ -1,26 +1,26 @@
-# Producer screen
+# Üretici ekranı
 
-The producer tickets (F4, ZEY-28 onwards) share this spec; each adds a section. The producer
-logs in at `/yonetim/giris` and sees the orders under `/yonetim`. These pages have their own
-header and none of the shop's. The browser never calls the backend: the Next.js server holds the
-session and passes it on (`decisions/008-admin-session.md`).
+Üretici biletleri (F4, ZEY-28'den itibaren) bu spec'i paylaşır; her biri bir bölüm ekler.
+Üretici `/yonetim/giris`'te giriş yapar ve siparişleri `/yonetim` altında görür. Bu sayfaların
+kendi header'ı vardır, mağazanınki yoktur. Tarayıcı backend'i hiç çağırmaz: oturumu Next.js
+sunucusu tutar ve iletir (`decisions/008-admin-session.md`).
 
-# ZEY-28: The producer logs in with a username and password
+# ZEY-28: Üretici kullanıcı adı ve şifreyle giriş yapar
 
-Issue: #53 · Jira: ZEY-28 · Sketches: `docs/features/design/sketches/07-producer-login.png`,
-`08-order-list.png` (the header only) · Contract: `POST /admin/login`, `GET /admin/me` in
-`contracts/openapi.yaml` · Decision: `decisions/008-admin-session.md`
+Issue: #53 · Jira: ZEY-28 · Çizimler: `docs/features/design/sketches/07-producer-login.png`,
+`08-order-list.png` (yalnızca header) · Kontrat: `contracts/openapi.yaml`'da `POST /admin/login`,
+`GET /admin/me` · Karar: `decisions/008-admin-session.md`
 
-The producer types a username and a password and lands on `/yonetim/siparisler`, which for now
-shows only the heading "Siparişler" and the producer's username. The backend checks the password
-against one account read from its environment and keeps the session in memory for 8 hours
-without requests.
+Üretici kullanıcı adını ve şifresini yazar ve `/yonetim/siparisler`'e gelir; bu sayfa şimdilik
+yalnızca "Siparişler" başlığını ve üreticinin kullanıcı adını gösterir. Backend şifreyi ortam
+değişkenlerinden okuduğu tek bir hesapla karşılaştırır ve oturumu, 8 saat istek gelmezse bitmek
+üzere bellekte tutar.
 
-## Interface
+## Arayüz
 
 ### Backend
 
-**The account.** `application.yaml` reads it from the environment, never from git:
+**Hesap.** `application.yaml` onu ortamdan okur, hiçbir zaman git'ten değil:
 
 ```yaml
 admin:
@@ -28,227 +28,223 @@ admin:
   password-hash: ${ADMIN_PASSWORD_HASH}
 ```
 
-No default: if either is missing, the backend does not start, so a forgotten variable shows at
-deploy, not at the first login. Locally both are in `backend/.env`; live they are Render
-environment variables. The test profile has its own test account in `application-test.yaml`;
-that hash belongs to a password used only by the tests, never to the real account.
+Varsayılan değer yok: biri eksikse backend başlamaz; böylece unutulan bir değişken ilk girişte
+değil, deploy sırasında ortaya çıkar. Yerelde ikisi de `backend/.env`'de, canlıda Render ortam
+değişkenleri. Test profilinin `application-test.yaml`'da kendi test hesabı var; o hash yalnızca
+testlerin kullandığı bir şifreye ait, gerçek hesaba asla.
 
-**Producing the hash** (goes into the backend README). `htpasswd` comes with macOS; `-n` prints
-instead of writing a file, `-B` is BCrypt, `-C 12` its cost; it asks for the password, so the
-password does not end up in the shell history. Cost 12 is four times Spring's default of 10: a login
-takes about a quarter of a second, close to a second on the free plan's small processor, which a
-few logins a day do not feel, while every guess against a stolen hash costs four times as much.
-The cost is written inside the hash, so changing it later means only a new hash, no code change:
+**Hash'i üretmek** (backend README'sine girer). `htpasswd` macOS'la gelir; `-n` dosyaya yazmak
+yerine ekrana basar, `-B` BCrypt, `-C 12` onun maliyeti; şifreyi kendisi sorar, böylece şifre
+kabuk geçmişine girmez. Maliyet 12, Spring'in varsayılanı olan 10'un dört katı: bir giriş
+yaklaşık çeyrek saniye, ücretsiz planın küçük işlemcisinde bir saniyeye yakın sürer; günde birkaç
+girişte hissedilmez, çalınmış bir hash'e karşı her tahmin ise dört kat pahalıya gelir. Maliyet
+hash'in içinde yazılı; ileride değiştirmek yalnızca yeni bir hash demek, kod değişmez:
 
 ```bash
 htpasswd -nBC 12 "" | tr -d ':\n'
 ```
 
-**New dependency:** `spring-boot-starter-security`. The tests need nothing more: they log in
-through `POST /admin/login` and send the session they get back, as the Next.js server does.
+**Yeni bağımlılık:** `spring-boot-starter-security`. Testlere başka bir şey gerekmez: Next.js
+sunucusunun yaptığı gibi `POST /admin/login` ile giriş yapıp aldıkları oturumu gönderirler.
 
-**`config/SecurityConfig`** (a new `config` package; `LayerRulesTest` gets a `Config` layer that
-no other layer may use):
+**`config/SecurityConfig`** (yeni bir `config` paketi; `LayerRulesTest`'e başka hiçbir katmanın
+kullanamayacağı bir `Config` katmanı eklenir):
 
-- `POST /admin/login` is open; every other `/admin/**` path needs a session; every other path
-  (`/products`, `/orders`, `/payments`, `/health`) stays open, as before.
-- **The account:** one user from `admin.username` and `admin.password-hash`, checked with a
-  `BCryptPasswordEncoder`.
-- **CSRF protection is off** in the backend: its session cookie never reaches a browser, so a form
-  on another site cannot send it (decision 008). Spring's login form and HTTP Basic are off too.
-- **No session → 401 ProblemDetail**, the contract's `Unauthorized`, written by the security
-  filter before any controller runs. Spring's default would be an empty 401 or a redirect to a
-  login page.
-- **Session timeout:** `server.servlet.session.timeout: 8h` in `application.yaml`.
-- **A new session id at every login:** Spring Security's default (session fixation protection),
-  kept as it is.
+- `POST /admin/login` açık; diğer her `/admin/**` yolu oturum ister; diğer her yol (`/products`,
+  `/orders`, `/payments`, `/health`) eskisi gibi açık kalır.
+- **Hesap:** `admin.username` ve `admin.password-hash`'ten tek kullanıcı, `BCryptPasswordEncoder`
+  ile kontrol edilir.
+- **CSRF koruması backend'de kapalı:** backend'in oturum çerezi hiçbir tarayıcıya ulaşmaz, bu
+  yüzden başka bir sitedeki form onu gönderemez (karar 008). Spring'in giriş formu ve HTTP Basic
+  de kapalı.
+- **Oturum yok → 401 ProblemDetail**, kontrattaki `Unauthorized`; hiçbir controller çalışmadan
+  güvenlik filtresi yazar. Spring'in varsayılanı boş bir 401 ya da bir giriş sayfasına
+  yönlendirme olurdu.
+- **Oturum zaman aşımı:** `application.yaml`'da `server.servlet.session.timeout: 8h`.
+- **Her girişte yeni oturum numarası:** Spring Security'nin varsayılanı (session fixation
+  koruması), olduğu gibi kalır.
 
 **`controller/AdminController`:**
 
-- `POST /admin/login`, body `dto/LoginRequest` (`username`, `password`, both `@NotBlank`). It
-  hands both to Spring's `AuthenticationManager`. Right: it saves the logged-in user in the session
-  and answers 204 with the `JSESSIONID` cookie. Wrong: `BadCredentialsException`.
-- `GET /admin/me` answers `dto/AdminResponse` (`username`), the name of the session's user.
+- `POST /admin/login`, gövde `dto/LoginRequest` (`username`, `password`, ikisi de `@NotBlank`).
+  İkisini Spring'in `AuthenticationManager`'ına verir. Doğruysa giriş yapan kullanıcıyı oturuma
+  kaydeder ve `JSESSIONID` çereziyle 204 döner. Yanlışsa `BadCredentialsException`.
+- `GET /admin/me`, oturumdaki kullanıcının adıyla `dto/AdminResponse` (`username`) döner.
 
-**`ProblemDetailHandler`:** a `BadCredentialsException` becomes a 401 with no `detail`, and is
-**not logged**: a wrong password is an expected answer, and a log line about it could carry what
-was typed. A blank field is the usual 400 naming the field.
+**`ProblemDetailHandler`:** `BadCredentialsException` `detail`'siz bir 401 olur ve **loglanmaz**:
+yanlış şifre beklenen bir cevaptır ve onunla ilgili bir log satırı yazılanı taşıyabilir. Boş bir
+alan, alanı adlandıran olağan 400'dür.
 
 ### Frontend
 
-**Route.** `app/yonetim/`: a plain folder, not a route group, because `yonetim` is meant to be in
-the address. Its `layout.tsx` sets the design system and the fonts like the shop's, without
-`SiteHeader`. The shop pages stay in `app/(magaza)/` and do not change.
+**Route.** `app/yonetim/`: route group değil, düz bir klasör, çünkü `yonetim`'in adreste olması
+isteniyor. `layout.tsx`'i tasarım sistemini ve fontları mağazanınki gibi kurar, `SiteHeader`
+olmadan. Mağaza sayfaları `app/(magaza)/`'da kalır ve değişmez.
 
 ```
-app/yonetim/layout.tsx              design system and fonts, no shop header
-app/yonetim/giris/page.tsx          the login page
-app/yonetim/giris/actions.ts        login: the Server Action
-app/yonetim/siparisler/page.tsx     the orders page (heading and username for now)
-src/components/AdminHeader.tsx      "Zeydem · Yönetim", and the username when given
-src/components/LoginForm.tsx        the form, "use client"
+app/yonetim/layout.tsx              tasarım sistemi ve fontlar, mağaza header'ı yok
+app/yonetim/giris/page.tsx          giriş sayfası
+app/yonetim/giris/actions.ts        login: Server Action
+app/yonetim/siparisler/page.tsx     siparişler sayfası (şimdilik başlık ve kullanıcı adı)
+src/components/AdminHeader.tsx      "Zeydem · Yönetim", verilirse kullanıcı adı
+src/components/LoginForm.tsx        form, "use client"
 ```
 
-**`AdminHeader`.** Props: `username?: string`. "Zeydem · Yönetim" on the left; the username on
-the right when it is given. The sketch puts "Siparişler" and "Çıkış yap" on the right; those
-come with ZEY-32 and ZEY-31. Each page renders the header itself, because only the orders page
-knows the username.
+**`AdminHeader`.** Prop: `username?: string`. Solda "Zeydem · Yönetim"; verilmişse sağda
+kullanıcı adı. Çizim sağa "Siparişler" ve "Çıkış yap" koyuyor; onlar ZEY-32 ve ZEY-31'de gelir.
+Header'ı her sayfa kendisi çizer, çünkü kullanıcı adını yalnızca siparişler sayfası biliyor.
 
-**`LoginForm`** (`"use client"`), as in the sketch:
+**`LoginForm`** (`"use client"`), çizimdeki gibi:
 
-| Label | Input | `name` | `autocomplete` |
+| Etiket | Girdi | `name` | `autocomplete` |
 |---|---|---|---|
-| Kullanıcı adı | text, `required` | `username` | `username` |
+| Kullanıcı adı | metin, `required` | `username` | `username` |
 | Şifre | `type="password"`, `required` | `password` | `current-password` |
 
-- A heading "Üretici girişi" (`h1`), the two fields, the button "Giriş yap".
-- `autocomplete` lets the browser's password manager fill and save the account.
-- `required` lets the browser stop an empty field before anything is sent, so the 400 of the
-  contract is a guard only.
-- The form's `action` is the Server Action, through `useActionState`; while it runs the button is
-  disabled.
+- "Üretici girişi" başlığı (`h1`), iki alan, "Giriş yap" düğmesi.
+- `autocomplete` tarayıcının şifre yöneticisinin hesabı doldurmasını ve kaydetmesini sağlar.
+- `required` tarayıcının boş alanı daha gönderilmeden durdurmasını sağlar; böylece kontrattaki
+  400 yalnızca bir koruma.
+- Formun `action`'ı `useActionState` üzerinden Server Action; çalışırken düğme pasif.
 
-**`login(previous, formData)`**, the Server Action in `app/yonetim/giris/actions.ts`:
+**`login(previous, formData)`**, `app/yonetim/giris/actions.ts`'teki Server Action:
 
-1. `POST ${BACKEND_URL}/admin/login` with `{ username, password }` as JSON, with
-   `BACKEND_TIMEOUT_MS`.
-2. **204:** it takes the session id from the answer's `Set-Cookie` (`JSESSIONID=<id>`) and sets
-   its own cookie with it:
+1. `{ username, password }`'u JSON olarak `BACKEND_TIMEOUT_MS` ile
+   `POST ${BACKEND_URL}/admin/login`'e gönderir.
+2. **204:** cevabın `Set-Cookie`'sinden oturum numarasını alır (`JSESSIONID=<numara>`) ve onunla
+   kendi çerezini kurar:
 
-   | Name | Value | HttpOnly | Secure | SameSite | Path | Expiry |
+   | Ad | Değer | HttpOnly | Secure | SameSite | Path | Süre |
    |---|---|---|---|---|---|---|
-   | `zeydem_admin` | the session id | yes | yes | Lax | `/yonetim` | none |
+   | `zeydem_admin` | oturum numarası | evet | evet | Lax | `/yonetim` | yok |
 
-   Then it redirects to `/yonetim/siparisler`.
-   - **Why `/yonetim`:** the shop's pages never send the cookie.
-   - **Why no expiry:** the browser keeps the cookie until it closes, and the backend ends the
-     session itself after 8 hours without requests.
-   - **Why Secure works locally:** browsers allow Secure cookies on `http://localhost`.
-3. **Any other answer, no answer, or no `JSESSIONID`:** no cookie, no redirect; it returns
-   `{ failed: true }` and logs the status only, never the body it sent. The page shows nothing for
-   this yet: the message is ZEY-29.
+   Sonra `/yonetim/siparisler`'e yönlendirir.
+   - **Neden `/yonetim`:** mağaza sayfaları çerezi hiç göndermez.
+   - **Neden süre yok:** tarayıcı çerezi kapanana kadar tutar; oturumu 8 saat istek gelmezse
+     backend kendisi bitirir.
+   - **Secure yerelde neden çalışıyor:** tarayıcılar `http://localhost`'ta Secure çereze izin
+     verir.
+3. **Başka her cevap, cevap yok ya da `JSESSIONID` yok:** çerez yok, yönlendirme yok;
+   `{ failed: true }` döner ve yalnızca durumu loglar, gönderdiği gövdeyi asla. Sayfa bunun için
+   henüz bir şey göstermez: mesaj ZEY-29'da.
 
-**`/yonetim/siparisler`** (a server page):
+**`/yonetim/siparisler`** (sunucu sayfası):
 
-- It reads `zeydem_admin` and calls `GET ${BACKEND_URL}/admin/me` with
-  `Cookie: JSESSIONID=<id>`, never cached (`cache: "no-store"`), because the answer depends on
-  who asks.
-- **200:** `AdminHeader` with the username, and the heading "Siparişler" (`h1`).
-- **No cookie or 401:** the heading with an empty header, and nothing else; no order is shown
-  yet (ZEY-32). ZEY-30 replaces this with a redirect to `/yonetim/giris`.
-- **No answer:** the page throws, and Next.js shows its error page.
+- `zeydem_admin`'i okur ve `GET ${BACKEND_URL}/admin/me`'yi `Cookie: JSESSIONID=<numara>` ile,
+  önbelleksiz (`cache: "no-store"`) çağırır, çünkü cevap soranın kim olduğuna bağlı.
+- **200:** kullanıcı adıyla `AdminHeader` ve "Siparişler" başlığı (`h1`).
+- **Çerez yok ya da 401:** boş bir header'la başlık, başka bir şey yok; henüz hiçbir sipariş
+  gösterilmiyor (ZEY-32). ZEY-30 bunu `/yonetim/giris`'e yönlendirmeyle değiştirir.
+- **Cevap yok:** sayfa hata fırlatır, Next.js kendi hata sayfasını gösterir.
 
-## The login flow
+## Giriş akışı
 
 ```mermaid
 flowchart TD
-    A["A · <b>Browser</b> · LoginForm<br/>the producer types the username and password<br/>and presses 'Giriş yap'"]
-    B["B · <b>Next.js server</b> · login<br/>POST /admin/login {username, password}"]
-    C{"C · <b>Backend</b><br/>BCrypt check against<br/>ADMIN_PASSWORD_HASH"}
-    D["D · <b>Backend</b><br/>keeps 'x7f3… belongs to the producer' in memory<br/>answers 204, Set-Cookie: JSESSIONID=x7f3…"]
-    E["E · <b>Next.js server</b> · login<br/>sets zeydem_admin=x7f3…<br/>(HttpOnly, Secure, Lax, Path /yonetim)<br/>redirects to /yonetim/siparisler"]
-    F["F · <b>Browser</b><br/>opens /yonetim/siparisler<br/>and sends zeydem_admin"]
-    G["G · <b>Next.js server</b> · the orders page<br/>GET /admin/me with Cookie: JSESSIONID=x7f3…"]
-    H["H · <b>Backend</b><br/>finds x7f3… in memory<br/>answers 200 {username}"]
-    I["I · <b>Browser</b><br/>'Zeydem · Yönetim', the username, 'Siparişler'"]
-    X["X · <b>Backend</b> answers 401<br/><b>Next.js server</b> · login returns { failed: true }"]
-    Y["Y · <b>Browser</b><br/>the form stays (the message is ZEY-29)"]
+    A["A · <b>Tarayıcı</b> · LoginForm<br/>üretici kullanıcı adını ve şifreyi yazar,<br/>'Giriş yap'a basar"]
+    B["B · <b>Next.js sunucusu</b> · login<br/>POST /admin/login {username, password}"]
+    C{"C · <b>Backend</b><br/>ADMIN_PASSWORD_HASH ile<br/>BCrypt kontrolü"}
+    D["D · <b>Backend</b><br/>belleğe 'x7f3… üreticinin' notunu yazar<br/>204 döner, Set-Cookie: JSESSIONID=x7f3…"]
+    E["E · <b>Next.js sunucusu</b> · login<br/>zeydem_admin=x7f3… çerezini kurar<br/>(HttpOnly, Secure, Lax, Path /yonetim)<br/>/yonetim/siparisler'e yönlendirir"]
+    F["F · <b>Tarayıcı</b><br/>/yonetim/siparisler'i açar<br/>ve zeydem_admin'i gönderir"]
+    G["G · <b>Next.js sunucusu</b> · siparişler sayfası<br/>Cookie: JSESSIONID=x7f3… ile GET /admin/me"]
+    H["H · <b>Backend</b><br/>x7f3…'ü bellekte bulur<br/>200 {username} döner"]
+    I["I · <b>Tarayıcı</b><br/>'Zeydem · Yönetim', kullanıcı adı, 'Siparişler'"]
+    X["X · <b>Backend</b> 401 döner<br/><b>Next.js sunucusu</b> · login { failed: true } döner"]
+    Y["Y · <b>Tarayıcı</b><br/>form kalır (mesaj ZEY-29'da)"]
 
     A --> B --> C
-    C -- right --> D --> E --> F --> G --> H --> I
-    C -- wrong --> X --> Y
+    C -- doğru --> D --> E --> F --> G --> H --> I
+    C -- yanlış --> X --> Y
 ```
 
-## Preconditions and postconditions
+## Ön koşullar ve son koşullar
 
-**Before:** `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` are set where the backend runs.
+**Önce:** backend'in çalıştığı yerde `ADMIN_USERNAME` ve `ADMIN_PASSWORD_HASH` tanımlı.
 
-**After a right login:** the browser holds `zeydem_admin`; the backend holds one session for it;
-`/yonetim/siparisler` opens on every reload until the session ends (8 hours without requests, or a
-backend restart).
+**Doğru girişten sonra:** tarayıcıda `zeydem_admin` var; backend onun için bir oturum tutuyor;
+`/yonetim/siparisler` oturum bitene kadar (8 saat istek gelmezse ya da backend yeniden başlarsa)
+her yenilemede açılır.
 
-**After a wrong login:** no cookie in the browser, no session in the backend.
+**Yanlış girişten sonra:** tarayıcıda çerez yok, backend'de oturum yok.
 
-## Invariants
+## Değişmezler
 
-- The password and the hash never appear in an answer, a log line or a file in git. The test
-  account's hash is the only hash in git, and it is not the real account's.
-- No JavaScript in the browser can read the session id (HttpOnly).
-- The browser never calls the backend: `BACKEND_URL` and `JSESSIONID` stay on the Next.js server.
-- The shop pages, `/orders` and `/payments` work without a session, as before.
+- Şifre ve hash hiçbir cevapta, log satırında ya da git'teki bir dosyada görünmez. Git'teki tek
+  hash test hesabınınki ve gerçek hesabınki değil.
+- Tarayıcıdaki hiçbir JavaScript oturum numarasını okuyamaz (HttpOnly).
+- Tarayıcı backend'i hiç çağırmaz: `BACKEND_URL` ve `JSESSIONID` Next.js sunucusunda kalır.
+- Mağaza sayfaları, `/orders` ve `/payments` eskisi gibi oturumsuz çalışır.
 
-## Failure modes
+## Hata durumları
 
-- **Wrong username or password:** 401, the same answer for both; the form stays.
-- **A blank field:** the browser stops it (`required`); if it is sent anyway, 400 naming the field.
-- **The backend does not answer** (down, or asleep if the scheduler of decision 009 stopped):
-  after `BACKEND_TIMEOUT_MS`, `{ failed: true }`; the form stays.
-- **The session has ended** (8 hours without requests, or a backend restart): `/admin/me`
-  answers 401 and the orders page shows only its heading, until ZEY-30.
-- **An environment variable is missing:** the backend does not start; Render shows the error in
-  the deploy log.
+- **Yanlış kullanıcı adı ya da şifre:** 401, ikisi için aynı cevap; form kalır.
+- **Boş bir alan:** tarayıcı durdurur (`required`); yine de gönderilirse, alanı adlandıran 400.
+- **Backend cevap vermiyor** (kapalı, ya da karar 009'daki zamanlayıcı durduysa uykuda): `BACKEND_TIMEOUT_MS`'ten sonra
+  `{ failed: true }`; form kalır.
+- **Oturum bitmiş** (8 saat istek gelmemesi ya da backend yeniden başlaması): `/admin/me` 401 döner ve siparişler sayfası ZEY-30'a kadar yalnızca başlığını gösterir.
+- **Bir ortam değişkeni eksik:** backend başlamaz; Render hatayı deploy logunda gösterir.
 
-## Checks
+## Kontroller
 
-One row is one test. The number goes into the test's name, so the spec and the test file can be
-read side by side.
+Bir satır bir test. Numara testin adına girer; böylece spec ile test dosyası yan yana okunur.
 
-**Backend, `AdminControllerTest`** (a real server on a free port, called with Java's `HttpClient`;
-the test account; a session is got by logging in through `POST /admin/login`). Not MockMvc:
-the session cookie is made by the server (Tomcat), and MockMvc has none, so only a real HTTP
-answer shows `Set-Cookie` as the Next.js server will receive it.
+**Backend, `AdminControllerTest`** (boş bir portta gerçek bir sunucu, Java'nın `HttpClient`'ı ile
+çağrılır; test hesabı; oturum `POST /admin/login` ile giriş yapılarak alınır). MockMvc değil:
+oturum çerezini sunucu (Tomcat) üretir, MockMvc'de sunucu yok; bu yüzden `Set-Cookie`'yi yalnızca
+gerçek bir HTTP cevabı Next.js sunucusunun alacağı gibi gösterir.
 
-| # | Given | When | Then |
+| # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| B1 | right username and password | `POST /admin/login` | 204; a `JSESSIONID` cookie, HttpOnly |
-| B2 | the session from B1 | `GET /admin/me` | 200; exactly `{ "username": … }` |
-| B3 | wrong password | `POST /admin/login` | 401 ProblemDetail with `title` and `status`, no `detail`; no `JSESSIONID` |
-| B4 | unknown username | `POST /admin/login` | the same answer as B3 |
-| B5 | empty password | `POST /admin/login` | 400; `errors: [{ field: "password" }]` |
-| B6 | wrong password | `POST /admin/login` | the log output does not contain it (`OutputCaptureExtension`) |
-| B7 | no session | `GET /admin/me` | 401 ProblemDetail |
-| B8 | no session | `GET /products` | 200, as before |
-| B9 | no session | `GET /health` | 200; the scheduler of decision 009 keeps working |
+| B1 | kullanıcı adı ve şifre doğru | `POST /admin/login` | 204; HttpOnly bir `JSESSIONID` çerezi |
+| B2 | B1'deki oturum var | `GET /admin/me` | 200; tam olarak `{ "username": … }` |
+| B3 | şifre yanlış | `POST /admin/login` | `title` ve `status`'lu, `detail`'siz 401 ProblemDetail; `JSESSIONID` yok |
+| B4 | kullanıcı adı bilinmiyor | `POST /admin/login` | B3 ile aynı cevap |
+| B5 | şifre boş | `POST /admin/login` | 400; `errors: [{ field: "password" }]` |
+| B6 | şifre yanlış | `POST /admin/login` | log çıktısında şifre geçmez (`OutputCaptureExtension`) |
+| B7 | oturum yok | `GET /admin/me` | 401 ProblemDetail |
+| B8 | oturum yok | `GET /products` | eskisi gibi 200 |
+| B9 | oturum yok | `GET /health` | 200; karar 009'daki zamanlayıcı çalışmaya devam eder |
 
-Also: the existing order and payment tests pass without a CSRF token, and `LayerRulesTest` fails
-if another layer uses `config`.
+Ayrıca: mevcut sipariş ve ödeme testleri CSRF token'ı olmadan geçer; başka bir katman `config`'i
+kullanırsa `LayerRulesTest` kırmızı olur.
 
-**Frontend, `app/yonetim/giris/actions.test.ts`** (`fetch` and `next/headers` mocked; `login` runs
-with "uretici" and "sifre"):
+**Frontend, `app/yonetim/giris/actions.test.ts`** (`fetch` ve `next/headers` taklit; `login`
+"uretici" ve "sifre" ile çalışır):
 
-| # | Given | When | Then |
+| # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| F1 | the backend answers 204 with `Set-Cookie: JSESSIONID=abc; Path=/; HttpOnly` | `login` | it posted `{ username, password }` as JSON to `BACKEND_URL/admin/login` |
-| F2 | as F1 | `login` | cookie `zeydem_admin=abc`: httpOnly, secure, sameSite lax, path `/yonetim` |
-| F3 | as F1 | `login` | redirect to `/yonetim/siparisler` |
-| F4 | the backend answers 401 | `login` | no cookie, no redirect; returns `{ failed: true }` |
-| F5 | the request fails (no answer) | `login` | as F4 |
+| F1 | backend `Set-Cookie: JSESSIONID=abc; Path=/; HttpOnly` ile 204 döner | `login` | `{ username, password }`'u JSON olarak `BACKEND_URL/admin/login`'e göndermiş |
+| F2 | F1 gibi | `login` | `zeydem_admin=abc` çerezi: httpOnly, secure, sameSite lax, path `/yonetim` |
+| F3 | F1 gibi | `login` | `/yonetim/siparisler`'e yönlendirir |
+| F4 | backend 401 döner | `login` | çerez yok, yönlendirme yok; `{ failed: true }` döner |
+| F5 | istek başarısız (cevap yok) | `login` | F4 gibi |
 
-**Frontend, pages:**
+**Frontend, sayfalar:**
 
-| # | Given | When | Then |
+| # | Durum | Ne yapılır | Ne beklenir |
 |---|---|---|---|
-| F6 | – | `/yonetim/giris` renders | "Zeydem · Yönetim", heading "Üretici girişi", fields Kullanıcı adı and Şifre (by label; Şifre of type password), button "Giriş yap" |
-| F7 | – | `/yonetim/giris` renders | no shop header (no "Sepet" link) |
-| F8 | cookie `zeydem_admin=abc`; `/admin/me` answers `{ "username": "uretici" }` | `/yonetim/siparisler` renders | it called `/admin/me` with `Cookie: JSESSIONID=abc` |
-| F9 | as F8 | `/yonetim/siparisler` renders | "uretici" in the header, heading "Siparişler" |
+| F6 | – | `/yonetim/giris` çizilir | "Zeydem · Yönetim", "Üretici girişi" başlığı, Kullanıcı adı ve Şifre alanları (etiketle; Şifre password tipinde), "Giriş yap" düğmesi |
+| F7 | – | `/yonetim/giris` çizilir | mağaza header'ı yok ("Sepet" bağlantısı yok) |
+| F8 | `zeydem_admin=abc` çerezi var; `/admin/me` `{ "username": "uretici" }` döner | `/yonetim/siparisler` çizilir | `/admin/me`'yi `Cookie: JSESSIONID=abc` ile çağırmış |
+| F9 | F8 gibi | `/yonetim/siparisler` çizilir | header'da "uretici", "Siparişler" başlığı |
 
-**By hand, live** (ZEY-28's acceptance criteria):
+**Elle, canlıda** (ZEY-28'in kabul kriterleri):
 
-| # | Do | See |
+| # | Yap | Gör |
 |---|---|---|
-| L1 | log in, then reload | still on "Siparişler" |
-| L2 | in the developer tools, type `document.cookie` | no `zeydem_admin` |
+| L1 | giriş yap, sonra yenile | hâlâ "Siparişler"de |
+| L2 | geliştirici araçlarında `document.cookie` yaz | `zeydem_admin` yok |
 
-## Must still work
+## Hâlâ çalışmalı
 
-- Every backend test (products, orders, payments, layers) with security on.
-- The shop pages and the checkout, which never send a session.
-- `npm test`, `npm run lint` and `npm run build` in `frontend/`; the build lists `/yonetim/giris`
-  and `/yonetim/siparisler`.
+- Güvenlik açıkken her backend testi (ürünler, siparişler, ödemeler, katmanlar).
+- Hiç oturum göndermeyen mağaza sayfaları ve ödeme.
+- `frontend/`'de `npm test`, `npm run lint` ve `npm run build`; build `/yonetim/giris` ve
+  `/yonetim/siparisler`'i listeler.
 
-## Out of scope
+## Kapsam dışı
 
-The message on a wrong login (ZEY-29); redirecting to the login page without a session (ZEY-30);
-logging out (ZEY-31); the order list (ZEY-32); changing the password, a limit on attempts, a
-second account; keeping the session across backend restarts (A′ in decision 008).
+Yanlış girişte mesaj (ZEY-29); oturumsuzken giriş sayfasına yönlendirme (ZEY-30); çıkış (ZEY-31);
+sipariş listesi (ZEY-32); şifre değiştirme, deneme sınırı, ikinci hesap; oturumu backend yeniden
+başladıktan sonra da korumak (karar 008'deki A′).

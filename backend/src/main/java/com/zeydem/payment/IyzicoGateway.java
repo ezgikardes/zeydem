@@ -33,7 +33,7 @@ public class IyzicoGateway implements PaymentGateway {
 
     // The sandbox accepts this identity number; a live account needs the customer's real one
     private static final String SANDBOX_IDENTITY_NUMBER = "11111111111";
-    // The customer's IP is not passed through yet (spec, "Known limits")
+    // The customer's IP is not passed through yet (spec, "Bilinen sınırlar")
     private static final String FIXED_IP = "85.34.78.112";
 
     private final Options options;

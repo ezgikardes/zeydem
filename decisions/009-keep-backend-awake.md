@@ -1,50 +1,51 @@
-# 009 · An outside scheduler keeps the free backend awake through `GET /health`
+# 009 · Ücretsiz backend'i dışarıdaki bir zamanlayıcı `GET /health` ile uyanık tutar
 
-**Status:** Accepted
+**Durum:** Kabul edildi
 
-**Context:** The backend runs on Render's free plan, which puts it to sleep after about 15
-minutes without requests; the first request after that waits 30–70 seconds. The product pages
-are rendered on the server, so the first visitor after a quiet spell looks at a blank screen.
-The site's link is now shared outside the project, so that first visitor is the one who matters.
-Decision 007 assumed going live would need the paid plan.
+**Bağlam:** Backend Render'ın ücretsiz planında çalışıyor; bu plan 15 dakika kadar istek
+gelmezse onu uyutuyor, sonraki ilk istek 30–70 saniye bekliyor. Ürün sayfaları sunucuda
+oluştuğu için sessiz bir aradan sonra gelen ilk ziyaretçi boş ekrana bakıyor. Sitenin linki
+artık proje dışında paylaşılıyor, yani önemli olan tam da o ilk ziyaretçi. Karar 007, canlıya
+geçişin ücretli plan gerektireceğini varsaymıştı.
 
-A first try pinged the backend's root (`/`) every 10 minutes from cron-job.org. The root has no
-handler and answers `404` without touching the database, which kept the backend awake, but
-cron-job.org counts every non-2xx answer as a failure and disables a job after too many of them.
+İlk denemede cron-job.org, backend'in köküne (`/`) on dakikada bir istek attı. Kökte bir
+handler yok; veritabanına dokunmadan `404` dönüyor. Bu backend'i uyanık tuttu, ama cron-job.org
+2xx olmayan her cevabı hata sayıyor ve çok fazla hatadan sonra işi kapatıyor.
 
-**Options:**
-- **A. Render's paid plan:** the instance never sleeps.
-- **B. A scheduler pings `GET /products`:** an endpoint that exists and answers `200`.
-- **C. A scheduler pings a new `GET /health`:** it answers `200` and never touches the database.
-- **D. A scheduled GitHub Actions workflow** sends the ping instead of an outside service.
+**Seçenekler:**
+- **A. Render'ın ücretli planı:** örnek hiç uyumaz.
+- **B. Zamanlayıcı `GET /products`'a istek atar:** var olan ve `200` dönen bir uç nokta.
+- **C. Zamanlayıcı yeni bir `GET /health`'e istek atar:** `200` döner, veritabanına hiç dokunmaz.
+- **D. Zamanlanmış bir GitHub Actions iş akışı** isteği dış servis yerine atar.
 
-**Decision:** C. cron-job.org sends `GET /health` every 10 minutes. The endpoint answers
-`200` with `{"status":"ok"}`, reads nothing and needs no login: when the producer login (ZEY-28)
-adds Spring Security, `/health` stays open.
+**Karar:** C. cron-job.org on dakikada bir `GET /health` gönderir. Uç nokta `200` ve
+`{"status":"ok"}` döner, hiçbir şey okumaz, giriş istemez: yapımcı girişi (ZEY-28) Spring
+Security'yi getirdiğinde `/health` açık kalır.
 
-**Why this option:**
-- **No cost** while the shop has no real customers and takes no real payments.
-- **The database still sleeps.** `/products` would wake Neon every 10 minutes and spend its
-  free compute time; if that runs out, the whole site is down, which is worse than a slow first
-  visit. `/health` keeps only the backend awake.
-- **The scheduler sees a success.** A `200` keeps cron-job.org from disabling the job, as it did
-  with the root's `404`.
-- **No new dependency.** Spring Boot Actuator offers a health endpoint, but it is a new package
-  and its default check reports the database too; one small controller is enough.
-- **Timing:** GitHub's scheduled workflows may start late or be skipped when GitHub is busy, so
-  D does not promise a ping inside the 15 minutes.
+**Neden bu seçenek:**
+- **Maliyet yok;** dükkânın henüz gerçek müşterisi yok, gerçek ödeme almıyor.
+- **Veritabanı uyumaya devam eder.** `/products` Neon'u on dakikada bir uyandırır ve ücretsiz
+  compute süresini harcardı; o biterse bütün site çöker, bu da yavaş bir ilk ziyaretten kötü.
+  `/health` yalnızca backend'i uyanık tutar.
+- **Zamanlayıcı başarı görür.** `200`, kökün `404`'ünde olduğu gibi cron-job.org'un işi
+  kapatmasını önler.
+- **Yeni bağımlılık yok.** Spring Boot Actuator bir health uç noktası sunuyor, ama yeni bir paket
+  ve varsayılan kontrolü veritabanını da raporluyor; küçük bir controller yeterli.
+- **Zamanlama:** GitHub'ın zamanlanmış iş akışları GitHub yoğunken geç başlayabilir ya da
+  atlanabilir; D, 15 dakika içinde bir istek sözü vermiyor.
 
-**Evidence:** on 23 December the root answered `404` in 0.2–0.3 s from the live backend, and
-cron-job.org reported the job as failing. The Render project holds one service.
+**Kanıt:** 23 Aralık'ta canlı backend'in kökü 0,2–0,3 sn'de `404` döndü ve cron-job.org işi
+hatalı olarak raporladı. Render projesinde tek servis var.
 
-**Trade-off accepted:**
-- Render's free hours are counted per month for the whole workspace; one service awake all
-  month uses almost all of them (about 744 hours). A second free service would run out early.
-- Render may still restart a free instance now and then: the first request after a restart
-  waits, and the producer's session in memory (decision 008) ends.
-- The ping lives in an outside account, not in the repo. If the job stops, nothing in the code
-  shows it; cron-job.org e-mails when it disables a job.
-- The free plan is meant for hobby projects; keeping it awake leans on that.
+**Kabul edilen bedel:**
+- Render'ın ücretsiz saatleri bütün workspace için aylık sayılıyor; ay boyu uyanık tek servis
+  neredeyse hepsini kullanıyor (yaklaşık 744 saat). İkinci bir ücretsiz servis kotayı erken bitirir.
+- Render ücretsiz bir örneği yine de ara sıra yeniden başlatabilir: yeniden başlatma sonrası ilk
+  istek bekler ve yapımcının bellekteki oturumu (karar 008) biter.
+- Ping repoda değil, dışarıdaki bir hesapta. İş durursa kodda bunu gösteren bir şey olmaz;
+  cron-job.org bir işi kapatınca e-posta atar.
+- Ücretsiz plan hobi projeleri için; onu uyanık tutmak buna yaslanıyor.
 
-**Revisit when:** the shop takes real orders or real payments, the free hours run out, Render's
-terms rule out keeping a free instance awake, or a second backend service is needed. Then A.
+**Ne zaman yeniden bakılır:** dükkân gerçek sipariş ya da gerçek ödeme almaya başlarsa, ücretsiz
+saatler biterse, Render'ın şartları ücretsiz örneği uyanık tutmayı yasaklarsa ya da ikinci bir
+backend servisi gerekirse. O zaman A.

@@ -1,51 +1,53 @@
-# 005 · Prices are TL with two decimals, exact end to end
+# 005 · Fiyatlar iki ondalıklı TL, baştan sona tam
 
-**Status:** Accepted. Replaces the earlier decision 002 (prices as integers in kuruş), which was
-removed with the first product list before the MVP plan.
+**Durum:** Kabul edildi. Önceki 002 numaralı kararın (kuruş cinsinden tam sayı fiyatlar) yerini
+alır; o karar MVP planından önce ilk ürün listesiyle birlikte kaldırılmıştı.
 
-**Context:** ZEY-12 puts the first prices in a database; ZEY-20 adds up a cart, and ZEY-25
-computes an order total on the server. A price must reach the visitor exactly as stored, and a
-total must never be off by a kuruş. The earlier frontend kept prices as whole kuruş
-(`40000` = 400,00 TL) because it added them up in JavaScript.
+**Bağlam:** ZEY-12 ilk fiyatları bir veritabanına koyuyor; ZEY-20 bir sepeti topluyor, ZEY-25
+sunucuda bir sipariş toplamı hesaplıyor. Bir fiyat ziyaretçiye tam saklandığı gibi ulaşmalı, bir
+toplam da hiçbir zaman bir kuruş bile kaymamalı. Önceki frontend fiyatları tam kuruş olarak
+tutuyordu (`40000` = 400,00 TL), çünkü onları JavaScript'te topluyordu.
 
-**Options:**
-- **Floating point** (`double` in Java, a JSON number). Simple, but `0.1 + 0.2` is
-  `0.30000000000000004`: a sum of prices can drift.
-- **Integers in kuruş** everywhere (`BIGINT`, `long`, a JSON number). Exact, but the database
-  shows `45000` for 450,00 TL, and every layer must remember to divide by 100.
-- **Exact decimals:** `NUMERIC(10,2)` in the database, `BigDecimal` in Java, a string in JSON.
+**Seçenekler:**
+- **Kayan noktalı sayı** (Java'da `double`, JSON'da sayı). Basit, ama `0.1 + 0.2`
+  `0.30000000000000004` eder: fiyatların toplamı kayabilir.
+- **Her yerde kuruş cinsinden tam sayı** (`BIGINT`, `long`, JSON'da sayı). Tam, ama veritabanı
+  450,00 TL için `45000` gösterir ve her katman 100'e bölmeyi hatırlamak zorundadır.
+- **Tam ondalık:** veritabanında `NUMERIC(10,2)`, Java'da `BigDecimal`, JSON'da metin.
 
-**Decision:** Exact decimals.
+**Karar:** Tam ondalık.
 
-| Where | Type | 450,00 TL is |
+| Nerede | Tip | 450,00 TL şöyle görünür |
 |---|---|---|
 | PostgreSQL | `NUMERIC(10,2)` | `450.00` |
 | Java | `BigDecimal` | `new BigDecimal("450.00")` |
-| JSON (contract) | string | `"450.00"` |
-| Screen | formatted text | `450,00 TL` |
+| JSON (kontrat) | metin | `"450.00"` |
+| Ekran | biçimlendirilmiş metin | `450,00 TL` |
 
-- The currency is always TL and is not stored.
-- The frontend only formats a price; it does not calculate with it. When the cart total arrives
-  (ZEY-20), how it is added up is decided there, on purpose.
-- The total that is charged is computed by the backend with `BigDecimal` (ZEY-25).
-- **Decided in ZEY-20:** the cart page adds up in whole kuruş (`src/lib/money.ts`): the price
-  text is split at the dot and read as two whole numbers, never as a decimal number.
+- Para birimi her zaman TL'dir ve saklanmaz.
+- Frontend bir fiyatı yalnızca biçimlendirir; onunla hesap yapmaz. Sepet toplamı geldiğinde
+  (ZEY-20), nasıl toplanacağına orada, bilerek karar verilir.
+- Tahsil edilen toplamı backend `BigDecimal` ile hesaplar (ZEY-25).
+- **ZEY-20'de karar verildi:** sepet sayfası tam kuruşla toplar (`src/lib/money.ts`): fiyat metni
+  noktadan bölünür ve iki tam sayı olarak okunur, hiçbir zaman ondalıklı sayı olarak değil.
 
-**Why this option:**
-- The value means the same thing at every step; `450.00` in the database is `"450.00"` in the
-  answer, with no conversion to get wrong.
-- A string in JSON cannot be read as a floating-point number by accident.
-- `NUMERIC(10,2)` allows up to 99.999.999,99 TL, far above any order this shop will see.
+**Neden bu seçenek:**
+- Değer her adımda aynı anlama gelir; veritabanındaki `450.00` cevapta `"450.00"`'dır, yanlış
+  yapılacak bir dönüşüm yoktur.
+- JSON'daki bir metin kazara kayan noktalı sayı olarak okunamaz.
+- `NUMERIC(10,2)` 99.999.999,99 TL'ye kadar izin verir; bu mağazanın göreceği her siparişin çok
+  üstünde.
 
-**Evidence:** JavaScript has only one number type, a 64-bit float; a JSON number goes into it.
-`BigDecimal` and PostgreSQL `NUMERIC` both store decimal digits exactly.
+**Kanıt:** JavaScript'in tek bir sayı tipi var, 64 bitlik kayan noktalı sayı; JSON'daki bir sayı
+oraya girer. `BigDecimal` ve PostgreSQL `NUMERIC` ondalık basamakları tam saklar.
 
-**Trade-off accepted:**
-- `BigDecimal` is verbose: `a.add(b)`, not `a + b`.
-- Two `BigDecimal`s with the same value but a different scale are not `equals`:
-  `450.0` and `450.00` differ. Tests compare with `compareTo`, or always use two decimals.
-- The DTO field needs one annotation to be written as a string; the frontend turns the string
-  into a number only to format it.
+**Kabul edilen bedel:**
+- `BigDecimal` uzun yazılır: `a + b` değil, `a.add(b)`.
+- Değeri aynı ama ölçeği (ondalık basamak sayısı) farklı iki `BigDecimal` `equals` ile eşit
+  değildir: `450.0` ile `450.00` farklıdır. Testler `compareTo` ile karşılaştırır ya da her zaman
+  iki ondalık kullanır.
+- DTO alanının metin olarak yazılması için tek bir annotation gerekir; frontend metni yalnızca
+  biçimlendirmek için sayıya çevirir.
 
-**Revisit when:** a second currency arrives, or a price needs more than two decimals (a price
-per gram, for example).
+**Ne zaman yeniden bakılır:** ikinci bir para birimi geldiğinde ya da bir fiyatın iki ondalıktan
+fazlasına ihtiyacı olduğunda (örneğin gram fiyatı).

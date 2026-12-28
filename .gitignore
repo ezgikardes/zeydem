@@ -29,8 +29,8 @@ dist-ssr
 next-env.d.ts
 *.tsbuildinfo
 
-# Turkish copies of the docs, kept local
-*.tr.md
+# Notes on where the AI assistant helped, kept local
+docs/ai-notes.tr.md
 .vercel
 .env*
 

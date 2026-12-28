@@ -1,24 +1,24 @@
 ---
-name: Bug
-about: Something does not do what it is meant to
-title: "Bug: "
+name: Hata
+about: Bir şey olması gerektiği gibi çalışmıyor
+title: "Hata: "
 ---
 
-**What should happen**
+**Ne olmalıydı**
 
-**What happens instead**
-The exact message or number, not "it breaks".
+**Onun yerine ne oluyor**
+"Bozuluyor" değil, mesajın ya da sayının kendisi.
 
-**Steps to reproduce**
+**Yeniden üretme adımları**
 1.
 
-**Environment**
-Local or live site, browser, branch or commit.
+**Ortam**
+Yerel ya da canlı site, tarayıcı, branch ya da commit.
 
-**How often**
-Every time / sometimes, and with which inputs.
+**Ne sıklıkta**
+Her zaman / bazen, hangi girdilerle.
 
-**Evidence**
-Error, log excerpt, screenshot or failing test.
+**Kanıt**
+Hata, log parçası, ekran görüntüsü ya da başarısız test.
 
-**Guess at the cause** (not checked yet)
+**Neden tahmini** (henüz doğrulanmadı)
