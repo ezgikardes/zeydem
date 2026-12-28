@@ -1,24 +1,24 @@
 ---
-name: Ticket
-about: Work on a Jira ticket starts
+name: Bilet
+about: Bir Jira biletinde çalışma başlıyor
 title: "ZEY-xx: "
 ---
 
 Jira: https://ezgikardes.atlassian.net/browse/ZEY-xx
 Spec: docs/features/<feature>/spec.md
 
-**Context**
+**Bağlam**
 
-**Scope**
+**Kapsam**
 BE:
 FE:
 
-**Acceptance criteria**
-- When I … I see …
-- Tests and lint pass.
+**Kabul kriterleri**
+- … yaptığımda … görürüm.
+- Testler ve lint geçer.
 
-**Out of scope**
+**Kapsam dışı**
 
-**Dependencies**
+**Bağımlılıklar**
 
-**Estimate**
+**Tahmin**

@@ -1,217 +1,215 @@
-# ZEY-12: A visitor sees the product list with name, photo and price
+# ZEY-12: Ziyaretçi ürünlerin listesini adı, fotoğrafı ve fiyatıyla görür
 
-Issue: #20 · Jira: ZEY-12 · Sketch: `docs/features/design/sketches/02-product-list.png`
-Extended by ZEY-14 (issue #24): what the visitor sees when there are no products.
-Extended by ZEY-15 (issue #26): what the visitor sees when the products cannot be loaded.
+Issue: #20 · Jira: ZEY-12 · Taslak: `docs/features/design/sketches/02-product-list.png`
+ZEY-14 (issue #24) ile genişletildi: ürün yokken ziyaretçinin gördüğü.
+ZEY-15 (issue #26) ile genişletildi: ürünler yüklenemediğinde ziyaretçinin gördüğü.
 
-The first ticket with a backend. The visitor opens `/urunler` and sees the products on sale, read
-from the database. The exact request and response live in the OpenAPI contract
-(`contracts/openapi.yaml`, shared by both sides, one file for every endpoint); this spec says what
-they mean and how they must behave. No library checks answers against that file: the backend
-test checks the exact fields and their types, and the two are kept in step by hand.
+Backend'i olan ilk bilet. Ziyaretçi `/urunler` sayfasını açar ve satıştaki ürünleri
+veritabanından okunmuş haliyle görür. İsteğin ve cevabın tam hali OpenAPI kontratında durur
+(`contracts/openapi.yaml`; iki tarafın ortak dosyası, her uç nokta için tek dosya); bu spec
+onların ne anlama geldiğini ve nasıl davranmaları gerektiğini söyler. Cevapları bu dosyaya karşı
+denetleyen bir kütüphane yok: backend testi alanların tam listesini ve tiplerini denetler, ikisi
+elle uyumlu tutulur.
 
-## Interface
+## Arayüz
 
 ### Backend: `GET /products`
 
-No parameters. Answers `200` with a JSON array of every product, ordered by `id`.
+Parametre yok. `200` ile, `id` sırasına dizilmiş tüm ürünlerin JSON dizisini döner.
 
-| Field | Type | Example | Meaning |
+| Alan | Tip | Örnek | Anlamı |
 |---|---|---|---|
-| `id` | integer | `1` | Stable identifier |
-| `name` | string | `"Natürel Sızma Zeytinyağı"` | Display name, Turkish |
-| `photoUrl` | string | `"/products/zeytinyagi-1l.png"` | Path of the photo on the website (see below) |
-| `price` | string | `"450.00"` | TL, always two decimals, `.` as separator |
-| `amount` | number | `1`, `0.5` | How much is in the package, up to two decimals |
-| `unit` | string | `"L"` | One of `L`, `g`, `kg` |
+| `id` | tam sayı | `1` | Değişmeyen kimlik |
+| `name` | metin | `"Natürel Sızma Zeytinyağı"` | Görünen ad, Türkçe |
+| `photoUrl` | metin | `"/products/zeytinyagi-1l.png"` | Fotoğrafın sitedeki yolu (aşağıya bakın) |
+| `price` | metin | `"450.00"` | TL, her zaman iki ondalık, ayırıcı `.` |
+| `amount` | sayı | `1`, `0.5` | Pakette ne kadar olduğu, en çok iki ondalık |
+| `unit` | metin | `"L"` | `L`, `g`, `kg` değerlerinden biri |
 
-No other field appears. In particular, no database column name and no `createdAt` or similar.
+Başka alan gelmez. Özellikle veritabanı sütun adı, `createdAt` ya da benzeri bir alan yoktur.
 
-- **Why `price` is a string:** a JSON number is read by JavaScript as a floating-point number,
-  which cannot hold every decimal exactly. A string carries the value as written; the frontend
-  only formats it for display and never does arithmetic with it. Recorded in decision 005.
-- **Why `photoUrl` is a path, not a full address:** the photos are files of the website, kept in
-  `frontend/public/products/`. The backend stores only the path, so the same database works
-  locally and live.
-- **Why `amount` is a decimal already:** a 0,5 L bottle is common for olive oil. Hibernate adds
-  missing tables and columns but never changes the type of an existing column, so moving from
-  integer to decimal later would mean altering the live table by hand. It is `NUMERIC(8,2)` /
-  `BigDecimal`, and a plain JSON number: nobody calculates with it.
-- **An empty list is a valid answer** (`[]`): it means there are no products on sale. The page
-  says so (see "An empty list" under Frontend).
+- **`price` neden metin:** JavaScript JSON'daki bir sayıyı kayan noktalı sayı olarak okur; bu
+  tip her ondalığı tam tutamaz. Metin, değeri yazıldığı gibi taşır; frontend onu yalnızca
+  görüntülemek için biçimlendirir, onunla hesap yapmaz. 005 numaralı kararda yazılı.
+- **`photoUrl` neden tam adres değil de yol:** fotoğraflar sitenin dosyalarıdır,
+  `frontend/public/products/` altında durur. Backend yalnızca yolu saklar; böylece aynı veritabanı
+  yerelde de canlıda da çalışır.
+- **`amount` neden şimdiden ondalıklı:** zeytinyağında 0,5 L şişe yaygındır. Hibernate eksik
+  tabloları ve sütunları ekler ama var olan bir sütunun tipini hiç değiştirmez; sonradan tam
+  sayıdan ondalığa geçmek canlı tabloyu elle değiştirmek demek olurdu. Veritabanında
+  `NUMERIC(8,2)`, Java'da `BigDecimal`, JSON'da düz sayıdır: onunla kimse hesap yapmaz.
+- **Boş liste geçerli bir cevaptır** (`[]`): satışta ürün yok demektir. Sayfa bunu söyler
+  (Frontend altında "Boş liste"ye bakın).
 
-On error the backend answers with the matching HTTP status and a `ProblemDetail` body
+Hata olursa backend uygun HTTP durum koduyla ve bir `ProblemDetail` gövdesiyle cevap verir
 (`Content-Type: application/problem+json`):
 
 ```json
 { "title": "Internal Server Error", "status": 500, "instance": "/products" }
 ```
 
-No `type`: RFC 9457 reads a missing type as `about:blank`. Nothing else: no exception message,
-no stack trace, no SQL.
+`type` yok: RFC 9457 eksik bir type'ı `about:blank` olarak okur. Başka bir şey yok: istisna
+mesajı, stack trace ya da SQL gelmez.
 
 ### Frontend
 
-- **`/urunler` page** (`app/urunler/page.tsx`): runs on the Next.js server, fetches
-  `${BACKEND_URL}/products`, passes the list to `ProductGrid`. `BACKEND_URL` is a server-only
-  environment variable (no `NEXT_PUBLIC_` prefix), so the browser never learns the address.
-- **The page renders on every request** (`export const dynamic = "force-dynamic"`). A page that
-  reads nothing from the request (no cookies, no URL parameters) is otherwise rendered once, by
-  `npm run build`, and served as that file until the next deploy: a new product would not
-  appear, and the build would need the backend to be awake. The cost: every visit asks the
-  backend, so a sleeping Render instance makes the first visitor wait.
-- **`ProductGrid({ products })`** lays out the cards; **`ProductCard({ product })`** shows the
-  photo, name, amount with unit, and price. Neither fetches.
-- **An empty list:** given `[]`, `ProductGrid` shows "Henüz ürün yok" and below it "Yeni hasat
-  ürünleri yakında burada olacak." in place of the list. The page heading "Ürünlerimiz" stays.
-  The message lives in `ProductGrid`, not in the page, because the grid is what knows the list
-  is empty and it can be tested with props alone; the page stays a fetch and a hand-over.
-- **When the products cannot be loaded,** the page throws instead of rendering. It throws when
-  the fetch fails (no connection, or no answer within 20 s), when the answer is not `200`, and
-  when the body is not a JSON array. The 20 s limit is set on the request itself
-  (`AbortSignal.timeout(20_000)`); when it runs out the fetch is cancelled and fails like a lost
-  connection. 20 s, not less, because a sleeping Render instance takes 30–60 s to wake: a shorter
-  limit would show the error to almost every first visitor, a longer one keeps them on a blank
-  screen. The fields inside each product are not checked one by one.
-- **`app/urunler/error.tsx`** catches what the pages under `/urunler` throw (the list and the
-  detail page) and shows, in place of the page:
-  - "Ürünler şu an yüklenemedi." as the page's heading
-  - "Birazdan tekrar deneyin." below it
-  - a "Tekrar dene" button
-  The layout stays around it, so the design system's colours and fonts apply. The message never
-  shows the error's text: on the live site Next.js hides it anyway, and it would only mean
-  something to us.
-- **"Tekrar dene"** asks the server for the page again (`router.refresh()`) and then clears the
-  error (`reset()`). Calling only `reset()` would draw the same failed page again without asking
-  the backend. Nothing retries on its own.
-- **Display formats:**
-  - amount in Turkish format without trailing zeros, joined to the unit with a space: `1 L`,
+- **`/urunler` sayfası** (`app/urunler/page.tsx`): Next.js sunucusunda çalışır,
+  `${BACKEND_URL}/products` adresinden veriyi çeker, listeyi `ProductGrid`'e verir.
+  `BACKEND_URL` yalnızca sunucuda bulunan bir ortam değişkenidir (`NEXT_PUBLIC_` öneki yok);
+  tarayıcı adresi hiç öğrenmez.
+- **Sayfa her istekte oluşturulur** (`export const dynamic = "force-dynamic"`). İstekten hiçbir
+  şey okumayan bir sayfa (çerez yok, URL parametresi yok) aksi halde `npm run build` sırasında bir
+  kez oluşturulur ve bir sonraki deploy'a kadar o dosya olarak gönderilir: yeni bir ürün
+  görünmez, build için de backend'in uyanık olması gerekir. Bedeli: her ziyaret backend'e sorar,
+  uyuyan bir Render sunucusu ilk ziyaretçiyi bekletir.
+- **`ProductGrid({ products })`** kartları dizer; **`ProductCard({ product })`** fotoğrafı, adı,
+  birimiyle miktarı ve fiyatı gösterir. İkisi de veri çekmez.
+- **Boş liste:** `[]` verilince `ProductGrid` liste yerine "Henüz ürün yok" ve altında "Yeni
+  hasat ürünleri yakında burada olacak." yazar. Sayfa başlığı "Ürünlerimiz" kalır. Mesaj sayfada
+  değil `ProductGrid`'de durur, çünkü listenin boş olduğunu bilen o ve yalnızca props ile test
+  edilebiliyor; sayfa yalnızca veriyi çekip teslim etmeye devam eder.
+- **Ürünler yüklenemezse** sayfa çizmek yerine hata fırlatır. İstek başarısız olduğunda
+  (bağlantı yok ya da 20 sn içinde cevap yok), cevap `200` olmadığında ve gövde bir JSON dizisi
+  olmadığında fırlatır. 20 sn sınırı isteğin kendisine konur (`AbortSignal.timeout(20_000)`);
+  süre dolunca istek iptal edilir ve kopan bir bağlantı gibi başarısız olur. Neden 20 sn, daha az
+  değil: uyuyan bir Render sunucusu 30–60 sn'de uyanır; daha kısa bir sınır neredeyse her ilk
+  ziyaretçiye hatayı gösterir, daha uzunu onu boş ekranda bekletir. Her üründeki alanlar tek tek
+  denetlenmez.
+- **`app/urunler/error.tsx`** `/urunler` altındaki sayfaların (liste ve detay) fırlattığını
+  yakalar ve sayfanın yerine şunları gösterir:
+  - sayfanın başlığı olarak "Ürünler şu an yüklenemedi."
+  - altında "Birazdan tekrar deneyin."
+  - bir "Tekrar dene" butonu
+  Layout etrafında kalır, yani tasarım sisteminin renkleri ve yazı tipleri geçerlidir. Mesaj
+  hatanın metnini hiç göstermez: canlı sitede Next.js onu zaten gizler, ayrıca yalnızca bize bir
+  şey ifade eder.
+- **"Tekrar dene"** sayfayı sunucudan yeniden ister (`router.refresh()`), sonra hatayı temizler
+  (`reset()`). Yalnızca `reset()` çağırmak aynı başarısız sayfayı backend'e sormadan yeniden
+  çizer. Hiçbir şey kendiliğinden yeniden denemez.
+- **Görüntüleme biçimleri:**
+  - miktar Türkçe biçimde, gereksiz sıfırlar olmadan, birime bir boşlukla eklenir: `1 L`,
     `0,5 L`, `500 g`
-  - price in Turkish format with two decimals: `"450.00"` → `450,00 TL`,
+  - fiyat Türkçe biçimde, iki ondalıkla: `"450.00"` → `450,00 TL`,
     `"1950.00"` → `1.950,00 TL`
-  - the photo's `alt` text is the product name
-- **Colours and fonts** come from the design system: the colours as CSS variables in one tokens
-  file, Fraunces for headings and Inter for body through `next/font`. No component writes a
-  colour value directly.
-- **Only the new pages use them for now.** The home page's stylesheet already has a `--brand`
-  (olive green) that the design system's `--brand` (walnut brown) would replace. So the tokens
-  and fonts are set on a class that `/urunler` puts on its outer element, not on the whole site,
-  and the home page keeps its look. When the home page moves to the design system (ZEY-34), the
-  class moves up to the layout.
+  - fotoğrafın `alt` metni ürünün adıdır
+- **Renkler ve yazı tipleri** tasarım sisteminden gelir: renkler tek bir token dosyasında CSS
+  değişkeni olarak, başlıklar için Fraunces, metin için Inter, `next/font` ile. Hiçbir bileşen
+  bir renk değerini doğrudan yazmaz.
+- **Şimdilik yalnızca yeni sayfalar kullanır.** Ana sayfanın stil dosyasında zaten bir `--brand`
+  (zeytin yeşili) var; tasarım sistemindeki `--brand` (ceviz kahvesi) onun yerine geçerdi. Bu
+  yüzden token'lar ve yazı tipleri sitenin tamamına değil, `/urunler`'in dış öğesine koyduğu bir
+  sınıfa tanımlanır; ana sayfa görünümünü korur. Ana sayfa tasarım sistemine geçince (ZEY-34)
+  sınıf layout'a taşınır.
 
-### Data
+### Veri
 
-The product table is created by Hibernate from the `Product` entity. Prices are `NUMERIC(10,2)`
-in the database and `BigDecimal` in Java (decision 005).
+Ürün tablosunu Hibernate `Product` entity'sinden oluşturur. Fiyatlar veritabanında
+`NUMERIC(10,2)`, Java'da `BigDecimal` (005 numaralı karar).
 
-Sample data comes from a seed SQL file that runs at every start:
+Örnek veri her açılışta çalışan bir seed SQL dosyasından gelir:
 
-| id | name | amount | unit | price | photo |
+| id | ad | miktar | birim | fiyat | fotoğraf |
 |---|---|---|---|---|---|
 | 1 | Natürel Sızma Zeytinyağı | 1 | L | 450.00 | `/products/zeytinyagi-1l.png` |
 | 2 | Natürel Sızma Zeytinyağı | 5 | L | 1950.00 | `/products/zeytinyagi-5l.png` |
 | 3 | Çiğ Badem | 500 | g | 320.00 | `/products/badem-500g.jpg` |
 
-The rows have fixed ids; inserting a row whose id already exists does nothing. So restarting
-the backend never duplicates them, and a product added to the database by hand is left alone.
-The other side of the same rule: editing a sample row in the seed file later does not change a
-row that already exists. Such a change is made in the database too.
+Satırların id'leri sabittir; id'si zaten var olan bir satırı eklemek hiçbir şey yapmaz. Böylece
+backend'i yeniden başlatmak satırları hiç çoğaltmaz, veritabanına elle eklenen bir ürüne de
+dokunulmaz. Aynı kuralın öbür yüzü: seed dosyasındaki bir örnek satırı sonradan değiştirmek,
+zaten var olan satırı değiştirmez. Böyle bir değişiklik veritabanında da yapılır.
 
-There is no almond photo yet. `badem-500g.jpg` is a placeholder image under its final name, so
-the real photo replaces the file and no row has to change.
+Henüz badem fotoğrafı yok. `badem-500g.jpg` son adıyla duran bir yer tutucu görsel; gerçek
+fotoğraf dosyanın yerine geçer, hiçbir satırın değişmesi gerekmez.
 
-## Preconditions and postconditions
+## Ön koşullar ve son koşullar
 
-**Before:**
-- The database is reachable and the backend has started (schema created, seed run).
-- `BACKEND_URL` is set on the Next.js server.
+**Önce:**
+- Veritabanına ulaşılabiliyor ve backend açılmış (şema kurulmuş, seed çalışmış).
+- Next.js sunucusunda `BACKEND_URL` tanımlı.
 
-**After:**
-- `GET /products` has not changed any data.
-- Every product in the table is in the response, including ones added after the seed.
+**Sonra:**
+- `GET /products` hiçbir veriyi değiştirmemiş.
+- Tablodaki her ürün cevapta var; seed'den sonra eklenenler de.
 
-## Invariants
+## Değişmezler
 
-- The response contains only the contract fields.
-- Prices are never a `double` or `float` anywhere in the backend.
-- The seed never creates a second copy of a sample product.
-- Controllers call services, services call repositories; a controller never uses a repository.
-  Checked by an ArchUnit test (decision 004).
-- The browser never calls the backend.
+- Cevapta yalnızca kontrattaki alanlar var.
+- Fiyatlar backend'in hiçbir yerinde `double` ya da `float` değil.
+- Seed bir örnek ürünün ikinci kopyasını hiç oluşturmaz.
+- Controller'lar service'leri, service'ler repository'leri çağırır; controller hiçbir zaman bir
+  repository kullanmaz. ArchUnit testiyle denetlenir (004 numaralı karar).
+- Tarayıcı backend'i hiç çağırmaz.
 
-## Failure modes
+## Hata durumları
 
-- **Invalid input:** there is no input. Unknown query parameters are ignored.
-- **The database does not answer:** the backend answers `500` with a `ProblemDetail`, as above.
-  It does not retry.
-- **The backend does not answer:** the page waits at most 20 s, then throws. No connection at
-  all throws at once. The visitor sees "Ürünler şu an yüklenemedi." with a "Tekrar dene" button,
-  never Next.js's English error page. No automatic retry.
-- **The backend answers an error** (any status but `200`): the page throws and the visitor sees
-  the same message.
-- **The answer is not a list** (an object, `null`, or not JSON at all): the page throws and the
-  visitor sees the same message, instead of a broken page.
-- **The wait itself:** while the backend wakes up the screen stays blank, up to 20 s. A loading
-  screen is ZEY-38. An outside scheduler pings `GET /health` every 10 minutes so the backend
-  rarely sleeps (decision 009); after a restart the wait can still happen.
-- **A photo file is missing:** the card shows a broken image. Paths come from the database, so
-  the build cannot catch this; the seed paths are checked by eye once, on the live site.
+- **Geçersiz girdi:** girdi yok. Bilinmeyen sorgu parametreleri yok sayılır.
+- **Veritabanı cevap vermiyor:** backend yukarıdaki gibi bir `ProblemDetail` ile `500` döner.
+  Tekrar denemez.
+- **Backend cevap vermiyor:** sayfa en çok 20 sn bekler, sonra hata fırlatır. Hiç bağlantı
+  yoksa hemen fırlatır. Ziyaretçi "Ürünler şu an yüklenemedi." mesajını ve "Tekrar dene"
+  butonunu görür, Next.js'in İngilizce hata sayfasını asla görmez. Otomatik yeniden deneme yok.
+- **Backend hata dönüyor** (`200` dışındaki her durum): sayfa hata fırlatır, ziyaretçi aynı
+  mesajı görür.
+- **Cevap bir liste değil** (bir nesne, `null` ya da hiç JSON değil): sayfa hata fırlatır,
+  ziyaretçi bozuk bir sayfa yerine aynı mesajı görür.
+- **Beklemenin kendisi:** backend uyanırken ekran en çok 20 sn boş kalır. Yükleniyor ekranı
+  ZEY-38. Dışarıdaki bir zamanlayıcı on dakikada bir
+  `GET /health`'e istek atar, böylece backend nadiren uyur (karar 009); yeniden başlatma sonrası
+  bekleme yine olabilir.
+- **Bir fotoğraf dosyası eksik:** kartta kırık bir görsel görünür. Yollar veritabanından
+  geldiği için build bunu yakalayamaz; seed'deki yollar canlı sitede bir kez gözle kontrol edilir.
 
-## Checks
+## Kontroller
 
 Backend:
-- **Given** the three sample products **When** `GET /products` is called **Then** the answer is
-  `200`, an array of three, ordered by id, each with exactly the fields `id`, `name`, `photoUrl`,
-  `price`, `amount`, `unit`, and the first one's price is `"450.00"`.
-- **Given** the backend has started once **When** it starts again on the same database **Then**
-  the table still holds three sample products.
-- **Given** a product added to the table by hand **When** `GET /products` is called **Then** it
-  is in the answer.
-- **Given** the database cannot be read **When** `GET /products` is called **Then** the answer is
-  `500` with `Content-Type: application/problem+json`, and the body has no exception message,
-  stack trace or SQL.
-- **Given** a class in the controller package that uses the repository package directly **When**
-  the backend tests run **Then** the ArchUnit test turns red and names that class.
+- Üç örnek ürün varken `GET /products` çağrılınca → cevap `200`, id sırasına dizilmiş üç
+  elemanlı bir dizi olur; her birinde tam olarak `id`, `name`, `photoUrl`, `price`, `amount`,
+  `unit` alanları vardır ve ilkinin fiyatı `"450.00"`'dır.
+- Backend bir kez açılmışken aynı veritabanıyla yeniden açılınca → tabloda hâlâ üç örnek ürün
+  vardır.
+- Tabloya elle bir ürün eklenmişken `GET /products` çağrılınca → o ürün cevapta olur.
+- Veritabanı okunamazken `GET /products` çağrılınca → cevap `500` ve
+  `Content-Type: application/problem+json` olur; gövdede istisna mesajı, stack trace ya da SQL
+  olmaz.
+- Controller paketinde repository paketini doğrudan kullanan bir sınıf varken backend testleri
+  çalışınca → ArchUnit testi kırmızıya döner ve o sınıfın adını söyler.
 
 Frontend:
-- **Given** a list of products as props **When** `ProductGrid` renders **Then** each card shows
-  the name, `1 L`, `450,00 TL`, and an image whose `alt` is the name.
-- **Given** an empty list **When** `ProductGrid` renders **Then** it shows "Henüz ürün yok" and
-  "Yeni hasat ürünleri yakında burada olacak." and no list item.
-- **Given** the amounts `1`, `0.5` and `500` **When** they are formatted with their units
-  **Then** the results are `1 L`, `0,5 L` and `500 g`.
-- **Given** the price `"1950.00"` **When** it is formatted **Then** the result is `1.950,00 TL`.
-- **Given** the backend answers with a list **When** the `/urunler` page renders **Then** it has
-  called `${BACKEND_URL}/products` with a 20 s limit and shows a card per product.
-- **Given** the backend answers `500` **When** the `/urunler` page renders **Then** it throws.
-- **Given** the backend answers `200` with something that is not an array **When** the page
-  renders **Then** it throws.
-- **Given** the fetch fails (no connection, or the limit ran out) **When** the page renders
-  **Then** it throws.
-- **Given** an error **When** `error.tsx` renders **Then** it shows "Ürünler şu an
-  yüklenemedi.", "Birazdan tekrar deneyin." and a "Tekrar dene" button, and not the error's text.
-- **Given** the error screen **When** "Tekrar dene" is pressed **Then** the page is asked for
-  again (`router.refresh()`) and the error is cleared (`reset()`).
+- Prop olarak bir ürün listesi verilmişken `ProductGrid` çizilince → her kartta ad, `1 L`,
+  `450,00 TL` ve `alt` metni ürünün adı olan bir görsel olur.
+- Liste boşken `ProductGrid` çizilince → "Henüz ürün yok" ve "Yeni hasat ürünleri yakında burada
+  olacak." görünür, hiç liste öğesi olmaz.
+- `1`, `0.5` ve `500` miktarları birimleriyle biçimlendirilince → `1 L`, `0,5 L` ve `500 g` olur.
+- `"1950.00"` fiyatı biçimlendirilince → `1.950,00 TL` olur.
+- Backend liste dönerken `/urunler` sayfası çizilince → `${BACKEND_URL}/products` 20 sn
+  sınırıyla çağrılmış ve her ürün için bir kart olur.
+- Backend `500` dönerken `/urunler` sayfası çizilince → sayfa hata fırlatır.
+- Backend `200` ile dizi olmayan bir şey dönerken sayfa çizilince → sayfa hata fırlatır.
+- İstek başarısız olurken (bağlantı yok ya da süre doldu) sayfa çizilince → sayfa hata fırlatır.
+- Bir hata varken `error.tsx` çizilince → "Ürünler şu an yüklenemedi.", "Birazdan tekrar
+  deneyin." ve "Tekrar dene" butonu görünür; hatanın metni görünmez.
+- Hata ekranındayken "Tekrar dene"ye basılınca → sayfa yeniden istenir (`router.refresh()`) ve
+  hata temizlenir (`reset()`).
 
-Live:
-- **Given** the deployed site **When** I open `/urunler` **Then** I see the three sample products.
-- **Given** a product added to the Neon database **When** I reload `/urunler` **Then** I see it.
+Canlı:
+- Yayındaki sitede `/urunler`'i açınca → üç örnek ürünü görürüm.
+- Neon veritabanına bir ürün eklenmişken `/urunler`'i yenileyince → onu görürüm.
 
-Local, by hand (the live backend cannot be stopped on purpose):
-- **Given** the backend is stopped **When** I open `/urunler` **Then** I see "Ürünler şu an
-  yüklenemedi." and "Tekrar dene", not an English error page.
-- **Given** that screen and the backend started again **When** I press "Tekrar dene" **Then** I
-  see the products.
+Yerelde, elle (canlı backend bilerek durdurulamaz):
+- Backend durdurulmuşken `/urunler`'i açınca → İngilizce hata sayfası değil, "Ürünler şu an
+  yüklenemedi." ve "Tekrar dene" görürüm.
+- O ekrandayken backend yeniden açılıp "Tekrar dene"ye basınca → ürünleri görürüm.
 
-## Must still work
+## Çalışmaya devam etmesi gerekenler
 
-- The home page `/` looks as it does today: checked by its existing tests and by eye.
-- `npm test`, `npm run lint` and `npm run build` in `frontend/`; `npm run build` must not need
-  the backend.
+- Ana sayfa `/` bugünkü gibi görünüyor: var olan testleriyle ve gözle kontrol edilir.
+- `frontend/` içinde `npm test`, `npm run lint` ve `npm run build`; `npm run build` backend'e
+  ihtiyaç duymamalı.
 
-## Out of scope
+## Kapsam dışı
 
-The product detail page (ZEY-13), the "Ürün bulunamadı" page (ZEY-16), a loading screen while
-waiting (ZEY-38), automatic retry, the "Sepete ekle" button and the header cart count (ZEY-17), stock and "Tükendi"
-(ZEY-19), the new home page and header (ZEY-34), Docker locally (ZEY-37), adding or editing
-products from the interface, price per litre or kilo.
+Ürün detay sayfası (ZEY-13), "Ürün bulunamadı" sayfası (ZEY-16), beklerken yükleniyor ekranı
+(ZEY-38), otomatik yeniden deneme, "Sepete ekle" butonu ve başlıktaki sepet sayısı (ZEY-17), stok ve "Tükendi" (ZEY-19),
+yeni ana sayfa ve başlık (ZEY-34), yerelde Docker (ZEY-37), ürünleri arayüzden ekleyip düzenlemek,
+litre ya da kilo fiyatı.

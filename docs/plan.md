@@ -1,117 +1,119 @@
-# Zeydem MVP plan · 30 October – 29 November 2026
+# Zeydem planı
 
-Jira project `ZEY` is the live version of this plan: status, sprints and ticket details are kept
-there. This file records the plan as agreed, so the repo explains itself.
+Projenin haritası: hangi feature'lar var, her biri hangi biletlerden oluşuyor. Durum, tahmin,
+sprint'ler ve bilet ayrıntıları Jira'daki `ZEY` projesinde, davranışların ayrıntısı
+`docs/features/` içindeki spec'lerde tutulur. Yeni bir bilet açılınca buraya bir satır eklenir.
 
-## Goal
+## Hedef
 
-A new customer sees the products, adds them to a cart, orders and pays in test mode. The producer
-logs in and sees the orders in one list. The site is live on the internet. Delivery: 29 November.
+Yeni bir müşteri ürünleri görür, sepete ekler, sipariş verip test modunda öder. Üretici giriş yapar,
+siparişleri tek listede görür ve ürünlerini düzenler. Site internette yayındadır.
 
-## Decisions already made
+## Verilen kararlar
 
-- Next.js stays as the frontend. The backend is a separate Java + Spring Boot service in the same
-  repo. Java 17 is available; Docker is not installed.
-- Payment runs in the provider's test mode (sandbox). One producer account, no customer accounts.
-- Every other technology choice is made when the ticket that needs it opens, and written into
-  that ticket's spec. Those points are marked **⚑** below.
-- The frontend is deployed on Vercel from `main`. It goes live before T1.1, with the current
-  home page.
+- Frontend Next.js, backend aynı repoda ayrı bir Java + Spring Boot servisidir (karar 003).
+- Ödeme, sağlayıcının test modunda (sandbox) çalışır. Tek bir üretici hesabı vardır, müşteri hesabı
+  yoktur.
+- Diğer her teknoloji seçimi, ona ihtiyaç duyan bilet açılınca yapılır; o biletin spec'ine ya da
+  `decisions/` altına yazılır.
 
-**Out of scope:** walnuts, the English version, customer accounts, real payment, shipping,
-email, marking an order as shipped.
+**Kapsam dışı:** ceviz, İngilizce sürüm, müşteri hesapları, gerçek ödeme, kargo, siparişin
+"gönderildi" olarak işaretlenmesi.
 
-**After delivery:** Docker for the local database and the backend tests (Testcontainers), ZEY-37;
-the first visit no longer waits for the sleeping backend, ZEY-38; real testimonials replace the
-current ones.
+## İş nasıl bölünür
 
-## How work is broken down
+Feature (Jira'da epik) → gerekirse alt-feature (etiket) → bilet (Jira'da hikaye, tek kullanıcı
+çıktısı) → biletin içinde, BE ve FE satırlarına ayrılmış uygulama adımları. Kurallar `CLAUDE.md`
+içinde.
 
-Feature (Jira epic) → sub-feature when needed (label) → ticket (Jira story, one user outcome) →
-implementation steps inside the ticket, split into BE and FE lines. Labels: `FE`, `BE`,
-`F2a`… for sub-features, `kesilebilir` for tickets that can be cut. Commit rules are in
-`CLAUDE.md`.
+## Hazırlık · epik ZEY-1
 
-## Preparation · epic ZEY-1
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-7 | H1 Temizlik commit'i | – |
+| ZEY-8 | H2 Kodu frontend/ altına taşı | FE |
+| ZEY-9 | H3 CLAUDE.md'yi kök ve frontend olarak böl | – |
+| ZEY-10 | H4 Planı Jira'ya ve docs/plan.md'ye aktar | – |
+| ZEY-11 | H5 Sayfa taslakları ve mimari | FE |
+| ZEY-39 | Tarayıcı testleri: Playwright kurulumu ve sepet tablosunun kaymadığını koruyan test | FE |
 
-| Key | Work | Result | h |
-|---|---|---|---|
-| ZEY-7 | H1 Cleanup commit | Product list, cart, tests and the kuruş rule removed in one commit | 0.5 |
-| ZEY-8 | H2 Move the code into `frontend/` | Build, lint and dev run inside `frontend/` | 2 |
-| ZEY-9 | H3 Split CLAUDE.md | Repo-wide `CLAUDE.md` + `frontend/CLAUDE.md` | 1.5 |
-| ZEY-10 | H4 Plan into Jira and this file | Epics, stories, sprints; `docs/plan.md` | 1.5 |
-| ZEY-11 | H5 Page sketches and architecture | Excalidraw sketches of every MVP page and the earlier design system (colours, fonts, contrast rules, the current logo) in `docs/features/design/`; context and container diagram and the domain class diagram in `docs/architecture.md` | 4 |
+## F1 · Ürünleri keşfetmek · epik ZEY-2
 
-## F1 · Discover products · epic ZEY-2
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-12 | T1.1 Ziyaretçi ürünlerin listesini adı, fotoğrafı ve fiyatıyla görür | FE+BE |
+| ZEY-13 | T1.2 Ziyaretçi bir ürüne tıklayınca detay sayfasını görür | FE+BE |
+| ZEY-14 | T1.3 Satışta ürün yoksa ziyaretçi "Henüz ürün yok" mesajını görür | FE |
+| ZEY-15 | T1.4 Ürünler yüklenemezse ziyaretçi hata mesajı görür | FE |
+| ZEY-16 | T1.5 Var olmayan bir ürün adresinde ziyaretçi "Ürün bulunamadı" mesajını görür | FE |
 
-| Key | Ticket | Side | Draft steps | h |
-|---|---|---|---|---|
-| ZEY-12 | T1.1 A visitor sees the product list with name, photo and price | FE+BE | **BE:** decision 003 (Java backend); Spring Boot skeleton with Maven; layer packages + decision 004 (course week 5); product table + sample data: PostgreSQL (the EDB installer locally, Neon live), schema created by Hibernate, idempotent seed SQL; prices in TL as `NUMERIC(10,2)` / `BigDecimal`, decision 005; amount and unit as separate fields; the contract for `GET /products`, errors included, written before either side; `GET /products` + test; layer boundaries checked by ArchUnit. **FE:** design tokens and fonts from the design system; `/urunler` page fetches on the server; test. **Deploy:** BE on Render; the FE on Vercel reads from it | 14 |
-| ZEY-13 | T1.2 A visitor opens a product's detail page | FE+BE | **BE:** `slug` and `description` fields; `GET /products/{slug}`. **FE:** `/urunler/[slug]`; list cards link to it | 4 |
-| ZEY-14 | T1.3 With no products on sale, the visitor sees "Henüz ürün yok" | FE | Empty state + test | 1 |
-| ZEY-15 | T1.4 If products cannot load, the visitor sees an error | FE | Error state + test | 2 |
-| ZEY-16 | T1.5 An unknown product address shows "Ürün bulunamadı" | FE+BE | **BE:** 404. **FE:** not-found page · cuttable | 2 |
+## F2 · Sepet oluşturmak · epik ZEY-3
 
-## F2 · Build a cart · epic ZEY-3
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-17 | T2.1 Ziyaretçi ürün sayfasından sepete ekler, header'daki sayı artar | FE |
+| ZEY-18 | T2.2 Sayfa yenilense de ziyaretçinin sepeti kaybolmaz | FE |
+| ZEY-19 | T2.3 Stokta olmayan ürün sepete eklenemez | FE+BE |
+| ZEY-20 | T2.4 Ziyaretçi sepet sayfasında ürünleri, adetleri ve toplamı görür | FE |
+| ZEY-21 | T2.5 Ziyaretçi sepetteki bir ürünün adedini artırır ya da azaltır | FE |
+| ZEY-22 | T2.6 Ziyaretçi ürünü sepetten çıkarır; sepet boşsa "Sepetiniz boş" görür | FE |
 
-| Key | Ticket | Side | Draft steps | h |
-|---|---|---|---|---|
-| ZEY-17 | T2.1 A visitor adds to the cart from the product page; the header count goes up | FE | Cart state, "Sepete ekle" button, header counter | 4 |
-| ZEY-18 | T2.2 The cart survives a page reload | FE | Browser storage, safe default for unreadable data | 2 |
-| ZEY-19 | T2.3 An out-of-stock product cannot be added | FE+BE | **BE:** stock in the product response. **FE:** disabled button + "Tükendi" · cuttable | 2 |
-| ZEY-20 | T2.4 The cart page shows products, quantities and the total | FE | `/sepet`, total + test | 3 |
-| ZEY-21 | T2.5 A visitor raises or lowers a quantity | FE | +/− buttons, limits | 2 |
-| ZEY-22 | T2.6 A visitor removes a product; an empty cart says "Sepetiniz boş" | FE | Remove, empty state | 1.5 |
+## F3 · Sipariş verip ödemek · epik ZEY-4
 
-## F3 · Order and pay · epic ZEY-4
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-23 | T3.1 Müşteri iletişim ve adres bilgilerini girer, sipariş özetini görür | FE |
+| ZEY-24 | T3.2 Müşteri eksik ya da hatalı alanlarda hata mesajı görür | FE |
+| ZEY-25 | T3.3a Müşteri siparişi tamamlar ve sipariş numarasıyla "Siparişiniz alındı" sayfasını görür | FE+BE |
+| ZEY-41 | T3.3b Müşteri test kartıyla iyzico üzerinden öder | FE+BE |
+| ZEY-26 | T3.4 Ödeme reddedilir ya da iyzico'dan cevap gelmezse müşteri anlaşılır bir cümle görür ve sepeti kaybolmaz | FE+BE |
+| ZEY-27 | T3.5 Bu arada stok bittiyse sipariş verilemez, müşteri bilgilendirilir | FE+BE |
+| ZEY-40 | T3.6 Müşteri sipariş özetini e-postayla alır | FE+BE |
 
-| Key | Ticket | Side | Draft steps | h |
-|---|---|---|---|---|
-| ZEY-23 | T3.1 The customer enters name, phone and address and sees the order summary | FE | `/odeme` form + summary | 3 |
-| ZEY-24 | T3.2 Missing or invalid fields show an error | FE | Validation + tests | 2 |
-| ZEY-25 | T3.3 The customer pays with a test card and sees "Siparişiniz alındı" with an order number | FE+BE | **BE:** order + line tables; `POST /orders`, price computed on the server; sandbox payment ⚑ provider (iyzico proposed): its documentation read for the five questions, and what it does not say written down; status `PAID`; sequence diagram of the payment in the spec. **FE:** payment step, confirmation page, cart cleared | 8 |
-| ZEY-26 | T3.4 A declined payment shows an error and keeps the cart | FE+BE | **BE:** status `FAILED`. **FE:** error, cart kept | 2.5 |
-| ZEY-27 | T3.5 If stock ran out meanwhile, the order is refused and the customer told | FE+BE | **BE:** stock check and decrement at order time. **FE:** which product ran out · cuttable | 3 |
+## F4 · Siparişleri takip etmek · epik ZEY-5
 
-## F4 · Follow the orders · epic ZEY-5
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-28 | T4.1 Üretici kullanıcı adı ve şifreyle giriş yapar | FE+BE |
+| ZEY-29 | T4.2 Üretici yanlış bilgi girerse hata mesajı görür | FE+BE |
+| ZEY-30 | T4.3 Giriş yapmamış biri sipariş sayfasını açamaz, giriş sayfasına yönlendirilir | FE+BE |
+| ZEY-31 | T4.4 Üretici çıkış yapar | FE+BE |
+| ZEY-32 | T4.5 Üretici ödenmiş siparişleri en yeniden en eskiye doğru bir listede görür | FE+BE |
+| ZEY-33 | T4.6 Üretici bir siparişin detayını görür: ürünler, adres, telefon | FE+BE |
+| ZEY-49 | T4.7 Üretici bir ürünün fiyatını ve bilgisini düzenler | FE+BE |
 
-| Key | Ticket | Side | Draft steps | h |
-|---|---|---|---|---|
-| ZEY-28 | T4.1 The producer logs in with username and password | FE+BE | **BE:** one admin account, hashed password ⚑ session method. **FE:** `/yonetim/giris` | 5 |
-| ZEY-29 | T4.2 Wrong credentials show an error | FE+BE | **BE:** 401. **FE:** message · cuttable | 1 |
-| ZEY-30 | T4.3 Without logging in, the orders page redirects to the login page | FE+BE | **BE:** protected endpoints. **FE:** redirect | 2 |
-| ZEY-31 | T4.4 The producer logs out | FE+BE | **BE:** end the session. **FE:** logout button | 1 |
-| ZEY-32 | T4.5 The producer sees paid orders, newest first | FE+BE | **BE:** `GET /admin/orders`. **FE:** `/yonetim/siparisler` | 3 |
-| ZEY-33 | T4.6 The producer opens an order: products, address, phone | FE+BE | **BE:** `GET /admin/orders/{id}`. **FE:** detail page | 2.5 |
+## F5 · Çiftliği tanımak · epik ZEY-6
 
-## F5 · Get to know the farm · epic ZEY-6
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-34 | T5.1 Ziyaretçi ana sayfada çiftliği ve ürün kategorilerini görür | FE+BE |
+| ZEY-35 | T5.2 Header ve Hero'daki bağlantılar doğru yerlere gider | FE |
+| ZEY-36 | T5.3 Ziyaretçi iletişim bilgilerini görür (footer'da, ayrı bölüm yok) | FE |
 
-| Key | Ticket | Side | Draft steps | h |
-|---|---|---|---|---|
-| ZEY-34 | T5.1 The home page shows the farm and the product categories | FE+BE | New home page from the H5 sketches; product `category` field for the category cards; the current logo moves into a `Logo` component; what happens to the olive-oil-only sections is decided here; the current testimonials stay for now | 4 |
-| ZEY-35 | T5.2 Header and Hero links go to the right places | FE | Fix `#satinal`, `#hakkimizda`; `#iletisim` goes to the footer | 1 |
-| ZEY-36 | T5.3 A visitor sees the contact details | FE | Contact details in the footer, no separate section | 1.5 |
+## F6 · Tasarım yenileme · epik ZEY-43
 
-## Sprints
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-48 | T6.1 Ziyaretçi her sayfada yeni yazı tipini, renkleri, header'ı ve footer'ı görür | FE |
+| ZEY-44 | T6.2 Ana sayfa çiftliği ve Manisa'yı anlatır | FE |
+| ZEY-45 | T6.3 Ürün listesi ve ürün sayfası yeni tasarımla görünür | FE |
+| ZEY-46 | T6.4 Zeytinyağı ve badem sayfaları yeni tasarımla ve doğru bilgiyle görünür | FE |
+| ZEY-47 | T6.5 Sepet, ödeme ve sipariş sonucu yeni tasarımla görünür | FE |
 
-| Sprint | Dates | Work | h | Checkpoint |
-|---|---|---|---|---|
-| Hafta 0 | 30 Oct – 1 Nov | H1–H4 | 5.5 | `frontend/` works, plan in Jira |
-| Hafta 1 | 2–8 Nov | H5, T1.1, T1.2 | 22 | Product list live, served from the database |
-| Hafta 2 | 9–15 Nov | T1.3–T1.5, T2.1–T2.6 | 19.5 | Cart works |
-| Hafta 3 | 16–22 Nov | T3.1–T3.5, T4.1 | 23.5 | An order can be paid with a test card |
-| Hafta 4 | 23–29 Nov | T4.2–T4.6, T5.1–T5.3, 6-minute presentation | 20 + ~3 | Delivery on 29 November |
+## Epiğe bağlı olmayan işler
 
-About 93 hours against a budget of about 85 (20 h a week). **If time runs short, cut in this
-order:** first the edge cases labelled `kesilebilir` (T1.5, T2.3, T3.5, T4.2), then F5
-shrinks to small changes on the existing sections. The happy path (T1.1, T1.2, T2.1, T2.4, T3.1,
-T3.3, T4.1, T4.5) is never cut.
+| Anahtar | Bilet | Taraf |
+|---|---|---|
+| ZEY-37 | Docker ile yerel veritabanı ve testler | BE |
+| ZEY-38 | Portfolyoda ilk açılış beklemesin | FE+BE |
+| ZEY-42 | Hata: Mobilde sayfa ekrandan geniş, yana kayıyor | FE |
 
+## Doğrulama
 
-## Verification
-
-- Every ticket: its spec's Given / When / Then checks are written as tests. In `frontend/`:
-  `npm test`, `npm run lint`, `npm run build`; in `backend/`: its tests.
-- From T1.1 on, at the end of each week the live site is tried in a browser for that week's flow.
-- Before delivery: an order is placed on the live site with a sandbox card and seen in the
-  producer's order list.
+- Her bilet: spec'teki kontroller testle yazılır. `frontend/` içinde `npm test`, `npm run lint` ve
+  `npm run build`; `backend/` içinde testler.
+- Kullanıcının gördüğü bir şeyi ya da backend'in davranışını değiştiren her bilet, merge'den sonra
+  yayındaki sitede denenir: biletin kabul kriterleri ve dokunduğu akış. Yalnızca doküman ya da test
+  değiştiyse gerekmez.
+- Her sprint sonunda ana akış baştan sona bir kez denenir: ürün → sepet → test kartıyla ödeme →
+  üreticinin sipariş listesi (son adım ZEY-32'den sonra).

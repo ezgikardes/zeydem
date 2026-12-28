@@ -1,17 +1,17 @@
-# NNN · <decision, as a short title>
+# NNN · <karar, kısa başlık>
 
-**Status:** Proposed / Accepted / Superseded by NNN
+**Durum:** Önerildi / Kabul edildi / Yerini NNN aldı
 
-**Context:** How the project works today, and what forces a choice.
+**Bağlam:** Proje bugün nasıl çalışıyor ve neden bir seçim gerekiyor.
 
-**Options:** The realistic approaches that were on the table.
+**Seçenekler:** Masadaki gerçekçi yaklaşımlar.
 
-**Decision:** What we will do.
+**Karar:** Ne yapacağız.
 
-**Why this option:** The criteria that made it better here.
+**Neden bu seçenek:** Burada onu daha iyi yapan ölçütler.
 
-**Evidence:** What the code, tests or documentation showed.
+**Kanıt:** Kodun, testlerin ya da dokümanın gösterdiği.
 
-**Trade-off accepted:** What we give up by choosing it.
+**Kabul edilen bedel:** Bu seçimle neyden vazgeçiyoruz.
 
-**Revisit when:** The change that would make this decision wrong.
+**Ne zaman yeniden bakılır:** Bu kararı yanlış kılacak değişiklik.

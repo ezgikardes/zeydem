@@ -1,357 +1,353 @@
-# Checkout
+# Ödeme
 
-The checkout tickets (ZEY-23 onwards) share this spec; each adds a section. The visitor goes
-from the cart to `/odeme`, enters delivery details, and pays. The cart stays in the browser
-until the order is placed; the prices shown here are for display only, and the server
-calculates the order price (ZEY-25).
+Ödeme biletleri (ZEY-23 ve sonrası) bu spec'i paylaşır; her biri bir bölüm ekler. Ziyaretçi
+sepetten `/odeme`'ye geçer, teslimat bilgilerini girer ve öder. Sipariş verilene kadar sepet
+tarayıcıda kalır; burada gösterilen fiyatlar yalnızca gösterim içindir, sipariş fiyatını sunucu
+hesaplar (ZEY-25).
 
-# ZEY-23: The customer enters contact and address details and sees the order summary
+# ZEY-23: Müşteri iletişim ve adres bilgilerini girer, sipariş özetini görür
 
-Issue: #40 · Jira: ZEY-23 · Sketch: `docs/features/design/sketches/05-checkout.png`
+Issue: #40 · Jira: ZEY-23 · Çizim: `docs/features/design/sketches/05-checkout.png`
 
-The cart page gets an "Ödemeye geç" link to `/odeme`. There the customer fills in a delivery
-form and sees an order summary of their cart. Nothing is sent anywhere yet: the
-"Siparişi tamamla" button and payment are ZEY-25, field errors are ZEY-24.
+Sepet sayfasına `/odeme`'ye giden bir "Ödemeye geç" bağlantısı gelir. Orada müşteri teslimat
+formunu doldurur ve sepetinin sipariş özetini görür. Henüz hiçbir şey bir yere gönderilmez:
+"Siparişi tamamla" düğmesi ve ödeme ZEY-25'te, alan hataları ZEY-24'te.
 
-## Interface
+## Arayüz
 
-### The route
+### Adres
 
-`app/(magaza)/odeme/page.tsx`, inside the shop route group, so it gets the same header as the
-cart page. `CheckoutPage` renders `CheckoutContents` inside a `main`, the same way `CartPage`
-renders `CartContents`. It fetches nothing.
+`app/(magaza)/odeme/page.tsx`; mağaza route group'unun içinde, böylece sepet sayfasıyla aynı
+header'ı alır. `CheckoutPage`, `CheckoutContents`'i bir `main` içinde gösterir; `CartPage`'in
+`CartContents`'i gösterdiği gibi. Hiçbir şey çekmez.
 
 ### `DeliveryForm`
 
-`src/components/DeliveryForm.tsx`. No props.
+`src/components/DeliveryForm.tsx`. Props yok.
 
-| Label on the page | Input | `autocomplete` |
+| Sayfadaki etiket | Giriş | `autocomplete` |
 |---|---|---|
-| Ad soyad | text | `name` |
+| Ad soyad | metin | `name` |
 | Telefon | `type="tel"` | `tel` |
 | E-posta | `type="email"` | `email` |
-| İl | text | `address-level1` |
-| İlçe | text | `address-level2` |
+| İl | metin | `address-level1` |
+| İlçe | metin | `address-level2` |
 | Açık adres | `textarea` | `street-address` |
 
-- **Why `autocomplete`:** the browser can fill in a saved address, and the right keyboard opens
-  on a phone (`tel`, `email`).
-- **Why E-posta is here:** the order summary will always be sent by email (T3.6), so it is
-  required from the start.
-- İl and İlçe are free text; there is no province list.
-- **The fields keep what is typed themselves** (uncontrolled inputs): nothing in this ticket
-  reads the values. ZEY-24 moves them up into the page, as one `DeliveryDetails` object, when
-  its field rules need them; ZEY-25 sends that object with the order.
-- A `form` with the heading "Teslimat bilgileri" (`h2`), `noValidate` so the browser does not
-  show its own bubbles (ZEY-24 shows ours).
-- One visible `label` per field, linked to its input by `htmlFor`/`id`.
-- From the sketch: Ad soyad, Telefon, E-posta, then İl and İlçe side by side, then Açık adres.
-  On a narrow screen İl and İlçe stack.
-- No submit button (ZEY-25).
+- **Neden `autocomplete`:** tarayıcı kayıtlı bir adresi doldurabilir, telefonda doğru klavye
+  açılır (`tel`, `email`).
+- **Neden E-posta burada:** sipariş özeti her durumda e-postayla gönderilecek (T3.6); bu yüzden
+  baştan zorunlu.
+- İl ve İlçe serbest metin; il listesi yok.
+- **Alanlar yazılanı kendileri tutar** (kontrolsüz input): bu bilette değerleri okuyan bir şey
+  yok. ZEY-24, alan kuralları için gerekince değerleri tek bir `DeliveryDetails` nesnesi olarak
+  sayfaya taşır; ZEY-25 o nesneyi siparişle gönderir.
+- "Teslimat bilgileri" başlıklı (`h2`) bir `form`; `noValidate`, böylece tarayıcı kendi
+  balonlarını göstermez (ZEY-24 bizimkileri gösterir).
+- Her alan için görünür bir `label`, girişine `htmlFor`/`id` ile bağlı.
+- Çizimdeki sıra: Ad soyad, Telefon, E-posta, sonra yan yana İl ve İlçe, sonra Açık adres.
+  Dar ekranda İl ve İlçe alt alta.
+- Gönder düğmesi yok (ZEY-25).
 
 ### `OrderSummary`
 
-`src/components/OrderSummary.tsx`. Props: `lines: CartLine[]`. It shows, it does not change.
+`src/components/OrderSummary.tsx`. Props: `lines: CartLine[]`. Gösterir, değiştirmez.
 
-- The heading "Sipariş özeti" (`h2`).
-- A list, one item per line in the cart's order: `"<name> <amount> × <quantity>"` on the left
-  (e.g. "Çiğ Badem 500 g × 2", the amount through `formatAmount`), the line total on the right
+- "Sipariş özeti" başlığı (`h2`).
+- Sepetin sırasıyla her satır için bir öğe olan bir liste: solda `"<ad> <miktar> × <adet>"`
+  (ör. "Çiğ Badem 500 g × 2", miktar `formatAmount` ile), sağda satır toplamı
   (`formatPrice(fromKurus(lineTotal(line)))`).
-- Below, "Toplam" and `formatPrice(fromKurus(cartTotal(lines)))`.
-- The same helpers as the cart page, so the two pages cannot show different amounts.
+- Altında "Toplam" ve `formatPrice(fromKurus(cartTotal(lines)))`.
+- Sepet sayfasıyla aynı yardımcılar; iki sayfa farklı tutar gösteremez.
 
 ### `CheckoutContents`
 
-`src/components/CheckoutContents.tsx`, `"use client"` (it reads the cart).
+`src/components/CheckoutContents.tsx`, `"use client"` (sepeti okur).
 
-- A "Siparişi tamamla" heading (`h1`), always.
-- **Before the read** (`loaded` is `false`): only the heading, as on the cart page.
-- **After the read, empty cart:** "Sepetiniz boş" and a "Sepete dön" link to `/sepet`. No form,
-  no summary.
-- **After the read, with lines:** `DeliveryForm` and `OrderSummary`, side by side on a wide
-  screen (form on the left, as in the sketch), the form first on a narrow one.
-- The form values are not saved: a reload empties the form (personal details are not stored in
-  the browser).
+- Her zaman "Siparişi tamamla" başlığı (`h1`).
+- **Okumadan önce** (`loaded` `false`): sepet sayfasındaki gibi yalnızca başlık.
+- **Okuduktan sonra, sepet boşsa:** "Sepetiniz boş" ve `/sepet`'e giden "Sepete dön"
+  bağlantısı. Form yok, özet yok.
+- **Okuduktan sonra, satır varsa:** `DeliveryForm` ve `OrderSummary`; geniş ekranda yan yana
+  (çizimdeki gibi form solda), dar ekranda önce form.
+- Form değerleri saklanmaz: sayfa yenilenince form boşalır (kişisel bilgi tarayıcıda tutulmaz).
 
 ### `CartContents`: "Ödemeye geç"
 
-Under the total, when the cart has lines: an "Ödemeye geç" link to `/odeme`. It is a link, not a
-button, because it goes to another page.
+Toplamın altında, sepette satır varken: `/odeme`'ye giden bir "Ödemeye geç" bağlantısı.
+Düğme değil bağlantı, çünkü başka bir sayfaya gider.
 
-## Preconditions and postconditions
+## Ön koşullar ve son koşullar
 
-**Before:**
-- The cart provider, the saved cart (ZEY-18) and the cart page (ZEY-20) work as before.
+**Önce:**
+- Sepet provider'ı, kalıcı sepet (ZEY-18) ve sepet sayfası (ZEY-20) eskisi gibi çalışır.
 
-**After the cart has been read, on `/odeme` with a non-empty cart:**
-- Each of the six fields shows what the customer typed into it.
-- The summary has one item per cart line; its line totals and total equal the cart page's.
+**Sepet okunduktan sonra, dolu sepetle `/odeme`'de:**
+- Altı alanın her biri müşterinin ona yazdığını gösterir.
+- Özette her sepet satırı için bir öğe vardır; satır toplamları ve toplam sepet sayfasındakiyle
+  aynıdır.
 
-## Invariants
+## Değişmezler
 
-- The checkout page never talks to the backend and never changes the cart.
-- The form values are never written to `localStorage` or anywhere else.
-- No price is calculated with a floating-point number (the cart page's rule).
+- Ödeme sayfası backend'le hiç konuşmaz ve sepeti hiç değiştirmez.
+- Form değerleri `localStorage`'a ya da başka bir yere hiç yazılmaz.
+- Hiçbir fiyat kayan noktalı sayıyla hesaplanmaz (sepet sayfasının kuralı).
 
-## Failure modes
+## Hata durumları
 
-- **An empty cart** (never filled, or emptied because the record was broken, ZEY-18): the
-  empty message and the link back; there is nothing to order.
-- **`localStorage` cannot be used:** the page shows the cart held in memory, as on the cart page.
-- **The customer reloads:** the form is empty again. This is on purpose (see Invariants).
+- **Boş sepet** (hiç dolmamış ya da kayıt bozuk olduğu için boşaltılmış, ZEY-18): boş mesajı ve
+  geri dönüş bağlantısı; sipariş edilecek bir şey yok.
+- **`localStorage` kullanılamıyorsa:** sayfa, sepet sayfasındaki gibi bellekteki sepeti gösterir.
+- **Müşteri sayfayı yenilerse:** form yine boş. Bilerek (bkz. Değişmezler).
 
-## Known limits
+## Bilinen sınırlar
 
-- **Prices from the record:** like the cart page, the summary shows the prices the lines were
-  saved with. The server calculates the order price in ZEY-25.
-- **Nothing is checked yet:** any text is accepted in any field until ZEY-24.
+- **Kayıttaki fiyatlar:** sepet sayfası gibi özet de satırların kaydedildiği fiyatları gösterir.
+  Sipariş fiyatını ZEY-25'te sunucu hesaplar.
+- **Henüz hiçbir şey kontrol edilmiyor:** ZEY-24'e kadar her alana her metin kabul edilir.
 
-## Checks
+## Kontroller
 
-`CartContents` (inside a `CartProvider`, the cart saved in `localStorage` before rendering):
-- **Given** a cart with lines **Then** the page shows an "Ödemeye geç" link to `/odeme`.
-- **Given** an empty cart **Then** there is no "Ödemeye geç" link.
+`CartContents` (bir `CartProvider` içinde, sepet render'dan önce `localStorage`'a kaydedilmiş):
+- Sepette satır varken → sayfada `/odeme`'ye giden "Ödemeye geç" bağlantısı olur.
+- Sepet boşken → "Ödemeye geç" bağlantısı olmaz.
 
-`CheckoutContents` (same set-up; the cart: `"450.00"` × 1, `"1950.00"` × 1, almonds
-`"320.00"` × 2, as in ZEY-20):
-- **Given** the three lines **Then** the page shows the heading "Siparişi tamamla", the sections
-  "Teslimat bilgileri" and "Sipariş özeti", and the fields Ad soyad, Telefon, E-posta, İl, İlçe
-  and Açık adres, each found by its label.
-- **Given** the three lines **When** the customer types into a field (each of the six) **Then**
-  that field shows what was typed.
-- **Given** the three lines **Then** the summary lists three items, one of them
-  "Çiğ Badem 500 g × 2" with `640,00 TL`, and shows "Toplam" with `3.040,00 TL`.
-- **Given** an empty cart **Then** the page shows "Sepetiniz boş" and a "Sepete dön" link to
-  `/sepet`, and no form fields.
+`CheckoutContents` (aynı hazırlık; sepet ZEY-20'deki gibi `"450.00"` × 1, `"1950.00"` × 1,
+bademler `"320.00"` × 2):
+- Üç satır varken → sayfada "Siparişi tamamla" başlığı, "Teslimat bilgileri" ve "Sipariş özeti"
+  bölümleri ile Ad soyad, Telefon, E-posta, İl, İlçe ve Açık adres alanları olur; her biri
+  etiketiyle bulunur.
+- Üç satır varken müşteri bir alana yazınca (altısının her biri) → o alan yazılanı gösterir.
+- Üç satır varken → özette üç öğe olur; biri `640,00 TL` ile "Çiğ Badem 500 g × 2"; "Toplam"
+  `3.040,00 TL` gösterir.
+- Sepet boşken → sayfada "Sepetiniz boş" ve `/sepet`'e giden "Sepete dön" bağlantısı olur,
+  form alanı olmaz.
 
-## Must still work
+## Bozulmamalı
 
-- The ZEY-20, ZEY-21 and ZEY-22 checks on the cart page.
-- `npm test`, `npm run lint` and `npm run build` in `frontend/`; the build lists `/odeme`
-  next to `/sepet`, `/urunler` and `/urunler/[slug]`.
+- Sepet sayfasındaki ZEY-20, ZEY-21 ve ZEY-22 kontrolleri.
+- `frontend/`'de `npm test`, `npm run lint` ve `npm run build`; build `/sepet`, `/urunler` ve
+  `/urunler/[slug]`'ın yanında `/odeme`'yi listeler.
 
-## Out of scope
+## Kapsam dışı
 
-The "Siparişi tamamla" button, the card field and payment (ZEY-25); field rules and error
-messages (ZEY-24); sending the email (T3.6); keeping the form values; a province list; shipping
-cost; the site footer.
+"Siparişi tamamla" düğmesi, kart alanı ve ödeme (ZEY-25); alan kuralları ve hata mesajları
+(ZEY-24); e-postanın gönderilmesi (T3.6); form değerlerinin saklanması; il listesi; kargo
+ücreti; site footer'ı.
 
-# ZEY-24: The customer sees an error message on a missing or wrong field
+# ZEY-24: Müşteri eksik ya da hatalı alanlarda hata mesajı görür
 
-Issue: #42 · Jira: ZEY-24 · Sketch: `docs/features/design/sketches/05-checkout.png` (Alan hataları)
+Issue: #42 · Jira: ZEY-24 · Çizim: `docs/features/design/sketches/05-checkout.png` (Alan hataları)
 
-The ZEY-23 form accepts anything. Here each field gets a rule, and the customer sees a message
-under a field as soon as they leave it wrong. The rules are a plain function, so the
-"Siparişi tamamla" button in ZEY-25 checks all fields with the same code.
+ZEY-23'ün formu her şeyi kabul ediyor. Bu bilette her alanın bir kuralı olur ve müşteri bir
+alandan yanlış çıkar çıkmaz altında bir mesaj görür. Kurallar sade bir fonksiyon; böylece
+ZEY-25'teki "Siparişi tamamla" düğmesi bütün alanları aynı kodla kontrol eder.
 
-## Interface
+## Arayüz
 
-### `src/lib/delivery.ts` (no React)
+### `src/lib/delivery.ts` (React yok)
 
 ```ts
 export type DeliveryDetails = {
   name: string; phone: string; email: string;
   city: string; district: string; address: string;
 };
-export const EMPTY_DELIVERY: DeliveryDetails; // six empty strings
+export const EMPTY_DELIVERY: DeliveryDetails; // altı boş metin
 export type DeliveryErrors = Partial<Record<keyof DeliveryDetails, string>>;
 export function deliveryErrors(details: DeliveryDetails): DeliveryErrors;
 ```
 
-`deliveryErrors` returns one message for each wrong field and nothing for a right one; an empty
-object means every field is right. It does not change `details`.
+`deliveryErrors` her yanlış alan için bir mesaj döner, doğru alan için hiçbir şey; boş nesne
+bütün alanların doğru olduğu demek. `details`'i değiştirmez.
 
-| Field | Rule | Empty | Wrong |
+| Alan | Kural | Boş | Yanlış |
 |---|---|---|---|
-| `name` | not empty | "Ad soyad gerekli." | – |
-| `phone` | spaces, dashes and brackets removed, it is `5xxxxxxxxx`, `05xxxxxxxxx` or `+905xxxxxxxxx` | "Telefon numarası gerekli." | "Telefon numarası 05xx xxx xx xx biçiminde olmalı." |
-| `email` | no space inside, one "@", at least one dot after it, text around each | "E-posta gerekli." | "E-posta adresi eksik görünüyor." |
-| `city` | not empty | "İl gerekli." | – |
-| `district` | not empty | "İlçe gerekli." | – |
-| `address` | not empty | "Açık adres gerekli." | – |
+| `name` | boş değil | "Ad soyad gerekli." | – |
+| `phone` | boşluk, tire, parantez atılınca `5xxxxxxxxx`, `05xxxxxxxxx` veya `+905xxxxxxxxx` | "Telefon numarası gerekli." | "Telefon numarası 05xx xxx xx xx biçiminde olmalı." |
+| `email` | içinde boşluk yok, bir "@", ondan sonra en az bir nokta, her birinin iki yanında metin | "E-posta gerekli." | "E-posta adresi eksik görünüyor." |
+| `city` | boş değil | "İl gerekli." | – |
+| `district` | boş değil | "İlçe gerekli." | – |
+| `address` | boş değil | "Açık adres gerekli." | – |
 
-- **Empty** means nothing but spaces. Spaces at the start and end are ignored for every rule
-  (an address book or a paste often adds one).
-- **Why one message for short and long numbers:** "eksik" (missing) is wrong for a number with
-  too many digits; the expected shape fits both. Extra digits are not blocked while typing,
-  because a cut-off paste would leave a number that looks right but is not.
-- **The email rule is loose on purpose:** whether the address exists is only known once an email
-  is sent (T3.6); the rule only catches a half-typed address.
-- **The values are not cleaned:** the form keeps what the customer typed. Cleaning the number for
-  sending is ZEY-25's.
+- **Boş**, yalnızca boşluktan oluşan demek. Baştaki ve sondaki boşluklar her kuralda yok sayılır
+  (adres defteri ya da yapıştırma çoğu zaman bir tane ekler).
+- **Kısa ve uzun numaraya neden tek mesaj:** fazla rakamlı numara için "eksik" yanlış olur;
+  beklenen biçim ikisine de uyar. Yazarken fazla rakam engellenmez, çünkü kesilmiş bir
+  yapıştırma doğru görünen ama yanlış bir numara bırakır.
+- **E-posta kuralı bilerek gevşek:** adresin var olup olmadığı ancak e-posta gidince anlaşılır
+  (T3.6); kural yalnızca yarım yazılmış adresi yakalar.
+- **Değerler temizlenmez:** form müşterinin yazdığını tutar. Numarayı gönderim için temizlemek
+  ZEY-25'in işi.
 
-### `CheckoutContents`: the values move up
+### `CheckoutContents`: değerler yukarı taşınır
 
-`CheckoutContents` holds the six values as one `DeliveryDetails` (`useState`, starting from
-`EMPTY_DELIVERY`) and passes them to `DeliveryForm`. ZEY-25 sends this object with the order.
-The values are still not saved anywhere (ZEY-23 invariant).
+`CheckoutContents` altı değeri tek bir `DeliveryDetails` olarak tutar (`useState`,
+`EMPTY_DELIVERY`'den başlar) ve `DeliveryForm`'a verir. ZEY-25 bu nesneyi siparişle gönderir.
+Değerler yine hiçbir yere kaydedilmez (ZEY-23 değişmezi).
 
-### `DeliveryForm`: controlled fields and messages
+### `DeliveryForm`: kontrollü alanlar ve mesajlar
 
-Props: `details: DeliveryDetails`, `onChange: (details: DeliveryDetails) => void`. Each field
-shows its value from `details` and calls `onChange` with that one field changed.
+Prop'lar: `details: DeliveryDetails`, `onChange: (details: DeliveryDetails) => void`. Her alan
+değerini `details`'ten gösterir ve yalnızca o alanı değişmiş haliyle `onChange`'i çağırır.
 
-- **Which fields have been left:** `DeliveryForm` remembers each field the customer has left at
-  least once (`onBlur`). This is display state, not data, so it stays in the form; ZEY-25 may
-  move it up when the button has to show every message at once.
-- **Shown message** = the field has been left **and** `deliveryErrors(details)` has a message
-  for it. The errors are worked out from the values on every render, so a left field is checked
-  again on every change: the message disappears as soon as the field is right, and changes when
-  the kind of mistake changes.
-- **Markup of a field with a shown message:**
-  - the input has `aria-invalid="true"` and `aria-describedby` pointing at the message;
-  - the message is a `p` under the input, with the id `<input id>-error`
-    (e.g. `delivery-phone-error`);
-  - the input has a red border, the message is red text.
-- A field without a shown message has neither attribute and no message element.
-- No asterisk on the labels: all six fields are required, so a mark would not tell anything apart.
+- **Hangi alanlardan çıkıldı:** `DeliveryForm`, müşterinin en az bir kez çıktığı her alanı
+  hatırlar (`onBlur`). Bu veri değil, gösterim durumu; bu yüzden formda kalır. Düğmenin bütün
+  mesajları birden göstermesi gerektiğinde ZEY-25 bunu yukarı taşıyabilir.
+- **Gösterilen mesaj** = alandan çıkılmış **ve** `deliveryErrors(details)` o alan için mesaj
+  veriyor. Hatalar her render'da değerlerden hesaplanır; böylece çıkılmış alan her
+  değişiklikte yeniden kontrol edilir: alan doğru olunca mesaj hemen kaybolur, hatanın türü
+  değişince mesaj da değişir.
+- **Mesajı gösterilen alanın işaretlemesi:**
+  - input'ta `aria-invalid="true"` ve mesajı gösteren `aria-describedby` olur;
+  - mesaj input'un altında bir `p`, id'si `<input id>-error` (ör. `delivery-phone-error`);
+  - input'un çerçevesi kırmızı, mesaj kırmızı metin.
+- Mesajı gösterilmeyen alanda bu iki öznitelik de mesaj elemanı da olmaz.
+- Etiketlerde yıldız yok: altı alanın altısı da zorunlu, işaret hiçbir şeyi ayırt etmez.
 
-### Colour
+### Renk
 
-`--error: #b3261e` in `src/styles/tokens.css`: the text and border of a field error. It reads on
-`--surface` and `--bg` above the 4.5:1 contrast for small text.
+`src/styles/tokens.css` içinde `--error: #b3261e`: alan hatasının metni ve çerçevesi.
+`--surface` ve `--bg` üzerinde küçük metin için gereken 4.5:1 kontrastın üstünde.
 
-## Preconditions and postconditions
+## Ön ve son koşullar
 
-**Before:** the ZEY-23 page works: the empty cart message, the form, the summary.
+**Önce:** ZEY-23 sayfası çalışıyor: boş sepet mesajı, form, özet.
 
-**After the customer leaves a field:**
-- If the field's value breaks its rule, its message is under it and the field is marked invalid.
-- If the value keeps the rule, there is no message.
+**Müşteri bir alandan çıkınca:**
+- Değer kuralı bozuyorsa mesajı altında olur ve alan geçersiz işaretlenir.
+- Değer kurala uyuyorsa mesaj olmaz.
 
-**After the customer changes a left field:** the message matches the new value.
+**Müşteri çıkılmış bir alanı değiştirince:** mesaj yeni değere uyar.
 
-## Invariants
+## Değişmezler
 
-- A field the customer has not left shows no message, whatever its value.
-- The message shown for a field is always `deliveryErrors(details)` for that field: the page has
-  one source of rules.
-- The form values are never written to `localStorage` or anywhere else (ZEY-23).
+- Müşterinin çıkmadığı alan, değeri ne olursa olsun mesaj göstermez.
+- Bir alan için gösterilen mesaj her zaman `deliveryErrors(details)`'in o alan için verdiğidir:
+  sayfada kuralların tek kaynağı var.
+- Form değerleri `localStorage`'a ya da başka bir yere hiç yazılmaz (ZEY-23).
 
-## Failure modes
+## Hata durumları
 
-- **The customer never leaves a field** (types and goes straight to another tab): no message;
-  the button in ZEY-25 checks every field anyway.
-- **An address book fills every field at once:** no message until a field is left; a wrong
-  autofilled value shows its message when the customer passes through that field.
-- **A message makes the page taller than the window:** a scrollbar appears, and the centred
-  page must not shift sideways when it does. `html` keeps the scrollbar's space
-  (`scrollbar-gutter: stable`), for every page, since removing a cart line does the same.
+- **Müşteri alandan hiç çıkmazsa** (yazıp doğrudan başka sekmeye geçerse): mesaj olmaz;
+  ZEY-25'teki düğme zaten bütün alanları kontrol eder.
+- **Adres defteri bütün alanları birden doldurursa:** alandan çıkılana kadar mesaj olmaz; yanlış
+  doldurulmuş değer, müşteri o alandan geçince mesajını gösterir.
+- **Mesaj sayfayı pencereden uzun yaparsa:** kaydırma çubuğu belirir ve ortalanmış sayfa bu
+  yüzden yana kaymamalı. `html` kaydırma çubuğunun yerini her zaman ayırır
+  (`scrollbar-gutter: stable`); sepetten satır çıkarmak da aynı şeyi yaptığı için bütün
+  sayfalarda.
 
-## Known limits
+## Bilinen sınırlar
 
-- **Landlines and foreign numbers are refused:** the parcel company texts a mobile number.
-- **The email can still bounce:** a well-formed address can belong to no one.
-- **Nothing stops the order yet:** the messages only inform; ZEY-25 keeps the button from sending
-  a wrong form.
+- **Sabit hat ve yabancı numaralar reddedilir:** kargo firması cep telefonuna mesaj atar.
+- **E-posta yine de geri dönebilir:** biçimi doğru bir adres kimseye ait olmayabilir.
+- **Henüz siparişi hiçbir şey durdurmuyor:** mesajlar yalnızca bilgi verir; yanlış formun
+  gönderilmesini ZEY-25'teki düğme engeller.
 
-## Checks
+## Kontroller
 
-`deliveryErrors` (`src/lib/delivery.test.ts`), starting from a right set of details
+`deliveryErrors` (`src/lib/delivery.test.ts`), doğru bir bilgi setinden başlayarak
 (`"Ayşe Yılmaz"`, `"0532 123 45 67"`, `"ayse@ornek.com"`, `"Manisa"`, `"Akhisar"`,
 `"Zeytinli Mah. 12. Sok. No: 4"`):
-- **Given** the right details **Then** there are no errors.
-- **Given** each of Ad soyad, İl, İlçe, Açık adres empty or only spaces **Then** that field's
-  "… gerekli." message, and no other.
-- **Given** an empty phone **Then** "Telefon numarası gerekli."
-- **Given** the phone `"5321234567"`, `"05321234567"`, `"+90 532 123 45 67"`,
-  `"(0532) 123-45-67"` **Then** no phone error.
-- **Given** the phone `"0532 12"`, `"0532 123 45 678"`, `"0212 123 45 67"` (a landline)
-  **Then** "Telefon numarası 05xx xxx xx xx biçiminde olmalı."
-- **Given** an empty email **Then** "E-posta gerekli."
-- **Given** the email `"ayse@ornek"`, `"ayseornek.com"`, `"ayse @ornek.com"` **Then**
-  "E-posta adresi eksik görünüyor."; **given** `" ayse@ornek.com "` **Then** no email error.
+- Bilgiler doğruyken → hata olmaz.
+- Ad soyad, İl, İlçe ya da Açık adres boş ya da yalnızca boşlukken → o alanın "… gerekli."
+  mesajı olur, başkası olmaz.
+- Telefon boşken → "Telefon numarası gerekli."
+- Telefon `"5321234567"`, `"05321234567"`, `"+90 532 123 45 67"`, `"(0532) 123-45-67"` iken →
+  telefon hatası olmaz.
+- Telefon `"0532 12"`, `"0532 123 45 678"`, `"0212 123 45 67"` (sabit hat) iken →
+  "Telefon numarası 05xx xxx xx xx biçiminde olmalı."
+- E-posta boşken → "E-posta gerekli."
+- E-posta `"ayse@ornek"`, `"ayseornek.com"`, `"ayse @ornek.com"` iken → "E-posta adresi eksik
+  görünüyor."; `" ayse@ornek.com "` iken → e-posta hatası olmaz.
 
-`CheckoutContents` (the three-line cart of ZEY-23):
-- **Given** the page **When** the customer leaves Ad soyad empty **Then** "Ad soyad gerekli." is
-  under it, the field has `aria-invalid="true"` and is described by the message.
-- **Given** the page **When** the customer types into Telefon without leaving it **Then** no
-  message.
-- **Given** the page **When** the customer types `"0532 12"` into Telefon and leaves it **Then**
-  "Telefon numarası 05xx xxx xx xx biçiminde olmalı." **When** they complete it to
-  `"0532 123 45 67"` **Then** the message is gone and the field is not marked invalid.
-- **Given** the page **When** the customer types `"ayse@ornek"` into E-posta and leaves it
-  **Then** "E-posta adresi eksik görünüyor."
+`CheckoutContents` (ZEY-23'ün üç satırlı sepeti):
+- Müşteri Ad soyad'ı boş bırakıp çıkınca → altında "Ad soyad gerekli." olur, alanda
+  `aria-invalid="true"` olur ve alan mesajla tanımlanır.
+- Müşteri Telefon'a yazıp alandan çıkmayınca → mesaj olmaz.
+- Müşteri Telefon'a `"0532 12"` yazıp çıkınca → "Telefon numarası 05xx xxx xx xx biçiminde
+  olmalı."; sonra `"0532 123 45 67"`'ye tamamlayınca → mesaj kaybolur, alan geçersiz
+  işaretlenmez.
+- Müşteri E-posta'ya `"ayse@ornek"` yazıp çıkınca → "E-posta adresi eksik görünüyor."
 
-## Must still work
+## Bozulmamalı
 
-- The ZEY-23 checks: each field shows what was typed (now through `details`), the summary, the
-  empty cart.
-- The cart page checks (ZEY-20, ZEY-21, ZEY-22).
-- `npm test`, `npm run lint` and `npm run build` in `frontend/`.
+- ZEY-23 kontrolleri: her alan yazılanı gösterir (artık `details` üzerinden), özet, boş sepet.
+- Sepet sayfası kontrolleri (ZEY-20, ZEY-21, ZEY-22).
+- `frontend/`'de `npm test`, `npm run lint` ve `npm run build`.
 
-## Out of scope
+## Kapsam dışı
 
-Checking every field and focusing the first wrong one when the button is pressed, and the
-button itself (ZEY-25); server-side validation and the 400 error shape (ZEY-25 contract);
-cleaning the number for sending (ZEY-25); sending the email (T3.6); a province/district list;
-landline numbers; blocking extra digits while typing.
+Düğmeye basınca bütün alanların kontrolü ve ilk hatalı alana odak, düğmenin kendisi (ZEY-25);
+sunucu tarafı doğrulama ve 400 hata şekli (ZEY-25 kontratı); numaranın gönderim için
+temizlenmesi (ZEY-25); e-postanın gönderilmesi (T3.6); il/ilçe listesi; sabit hat numaraları;
+yazarken fazla rakamın engellenmesi.
 
-# ZEY-25: The customer places the order and sees "Siparişiniz alındı" with an order number
+# ZEY-25: Müşteri siparişi tamamlar ve sipariş numarasıyla "Siparişiniz alındı" sayfasını görür
 
-Issue: #44 · Jira: ZEY-25 · Sketches: `docs/features/design/sketches/05-checkout.png`,
-`06-order-confirmation.png` · Contract: `POST /orders`, `GET /orders/{id}` in
-`contracts/openapi.yaml`
+Issue: #44 · Jira: ZEY-25 · Çizimler: `docs/features/design/sketches/05-checkout.png`,
+`06-order-confirmation.png` · Kontrat: `contracts/openapi.yaml` içinde `POST /orders`,
+`GET /orders/{id}`
 
-The "Siparişi tamamla" button sends the cart and the delivery details to the backend, which
-saves the order, works out the price itself and takes the payment through a `PaymentGateway`.
-Here the gateway is a fake that always pays; iyzico replaces it in ZEY-41 without the order code
-changing. On success the cart is emptied and the confirmation page opens.
+"Siparişi tamamla" düğmesi sepeti ve teslimat bilgilerini backend'e gönderir. Backend siparişi
+kaydeder, fiyatı kendisi hesaplar ve ödemeyi bir `PaymentGateway` üzerinden alır. Bu bilette
+gateway her zaman ödeyen sahte bir uygulamadır; ZEY-41'de yerine iyzico gelir ve sipariş kodu
+değişmez. Başarıda sepet boşaltılır ve onay sayfası açılır.
 
-## The order flow
+## Sipariş akışı
 
-The browser never calls the backend (`docs/architecture.md`, "Boundaries"): the button calls a
-Server Action, which runs on the Next.js server and calls `POST /orders`.
+Tarayıcı backend'i hiç çağırmaz (`docs/architecture.md`, "Boundaries"): düğme bir Server Action
+çağırır; o Next.js sunucusunda çalışır ve `POST /orders` çağırır.
 
 ```mermaid
 sequenceDiagram
-    actor C as Customer
-    participant B as CheckoutContents (browser)
-    participant A as placeOrder (Next.js server)
+    actor C as Müşteri
+    participant B as CheckoutContents (tarayıcı)
+    participant A as placeOrder (Next.js sunucusu)
     participant O as OrderController / OrderService
-    participant P as PaymentGateway (fake)
+    participant P as PaymentGateway (sahte)
     participant D as PostgreSQL
 
-    C->>B: presses "Siparişi tamamla"
+    C->>B: "Siparişi tamamla"ya basar
     B->>B: deliveryErrors(details)
-    alt a field is wrong
-        B-->>C: every message shown, focus on the first wrong field, nothing sent
-    else every field is right
-        B-->>C: button disabled, "Gönderiliyor…"
+    alt bir alan hatalı
+        B-->>C: bütün mesajlar görünür, odak ilk hatalı alanda, hiçbir şey gitmez
+    else bütün alanlar doğru
+        B-->>C: düğme pasif, "Gönderiliyor…"
         B->>A: placeOrder(details, lines)
         A->>O: POST /orders {customer, lines: productId + quantity}
-        O->>D: read the products and their prices
-        O->>O: line totals and total (BigDecimal)
+        O->>D: ürünleri ve fiyatlarını oku
+        O->>O: satır toplamları ve toplam (BigDecimal)
         O->>P: pay(total)
-        P-->>O: paid
-        O->>D: save the order (PAID) and its lines
-        alt saved
+        P-->>O: ödendi
+        O->>D: siparişi (PAID) ve satırlarını kaydet
+        alt kaydedildi
             O-->>A: 201 Order
             A-->>B: { ok, id }
-            B->>B: empty the cart
+            B->>B: sepeti boşalt
             B-->>C: /siparis/<id>: "Siparişiniz alındı", "Sipariş no: 1001"
-        else 400, 500 or no answer
-            O-->>A: ProblemDetail, or a timeout
+        else 400, 500 ya da cevap yok
+            O-->>A: ProblemDetail ya da zaman aşımı
             A-->>B: { ok: false }
-            B-->>C: general error message, the cart and the form stay
+            B-->>C: genel hata mesajı, sepet ve form kalır
         end
     end
 ```
 
-Both endings leave something clear behind: either a saved, paid order and an empty cart, or no
-order and everything as it was.
+İki son da geride net bir durum bırakır: ya kaydedilmiş, ödenmiş bir sipariş ve boş bir sepet,
+ya da sipariş yok ve her şey olduğu gibi.
 
-## Interface: backend
+## Arayüz: backend
 
-Layers as in `decisions/004-layers.md`, with one new package for the payment provider.
+Katmanlar `decisions/004-layers.md`'deki gibi; ödeme sağlayıcısı için bir yeni paket.
 
 ```
 controller/  OrderController           POST /orders, GET /orders/{id}
-service/     OrderService              the order rules
-             PaymentGateway            interface: what the service needs from a payment provider
-             UnknownProductException   → 400, field lines[i].productId
-             OrderNotFoundException    → 404, not logged (like ProductNotFoundException)
-payment/     AlwaysPaidGateway         the fake; ZEY-41 adds the iyzico one here
+service/     OrderService              sipariş kuralları
+             PaymentGateway            arayüz: service'in bir ödeme sağlayıcısından istediği
+             UnknownProductException   → 400, alan lines[i].productId
+             OrderNotFoundException    → 404, loglanmaz (ProductNotFoundException gibi)
+payment/     AlwaysPaidGateway         sahte uygulama; iyzico'nunkini ZEY-41 buraya ekler
 repository/  OrderRepository
 domain/      Order, OrderLine, OrderStatus (PAID)
 dto/         PlaceOrderRequest, CustomerRequest, OrderLineRequest, OrderResponse, OrderLineResponse
@@ -361,60 +357,59 @@ dto/         PlaceOrderRequest, CustomerRequest, OrderLineRequest, OrderResponse
 
 ```java
 public interface PaymentGateway {
-    PaymentResult pay(BigDecimal total);   // PaymentResult: paid or not; ZEY-26 adds the refusal
+    PaymentResult pay(BigDecimal total);   // PaymentResult: ödendi ya da ödenmedi; ret ZEY-26'da
 }
 ```
 
-- **Why the interface sits in `service`:** the service says what it needs; the provider
-  adapts to it. `OrderService` never imports `payment`, so swapping the fake for iyzico touches
-  only `payment` and the Spring configuration.
-- **A new ArchUnit rule** (in `LayerRulesTest`): no class in `service` imports a class in
-  `payment`, so `OrderService` knows only the interface. A class in `payment` may import
-  `service` (to implement `PaymentGateway`) but none of our other packages; outside libraries,
-  such as iyzico's, are allowed.
-- `AlwaysPaidGateway` is the only implementation, so Spring uses it without extra setup.
+- **Arayüz neden `service`'te:** neye ihtiyacı olduğunu service söyler, sağlayıcı ona uyar.
+  `OrderService` `payment`'ı hiç import etmez; sahteyi iyzico ile değiştirmek yalnızca
+  `payment`'a ve Spring ayarına dokunur.
+- **Yeni ArchUnit kuralı** (`LayerRulesTest` içinde): `service` içindeki hiçbir sınıf
+  `payment` içindeki bir sınıfı import etmez; böylece `OrderService` yalnızca arayüzü bilir.
+  `payment` içindeki bir sınıf `service`'i import edebilir (`PaymentGateway`'i uygulamak için)
+  ama bizim diğer paketlerimizi edemez; iyzico'nunki gibi dış kütüphaneler serbest.
+- `AlwaysPaidGateway` tek uygulama olduğu için Spring onu ek ayar olmadan kullanır.
 
-### Saving an order
+### Sipariş kaydı
 
-`OrderService.place(PlaceOrderRequest)`, in one transaction:
-1. Each `productId` is looked up. One that does not exist → `UnknownProductException`, nothing is
-   saved.
-2. Each line takes the product's **name, amount, unit and price at this moment**; line total =
-   price × quantity, total = sum, all `BigDecimal` with two decimals.
-3. `PaymentGateway.pay(total)`. Paid → status `PAID`.
-4. The order is saved with the customer's details (name, phone, email, city, district,
-   address) and its lines.
+`OrderService.place(PlaceOrderRequest)`, tek transaction içinde:
+1. Her `productId` aranır. Olmayan biri → `UnknownProductException`, hiçbir şey kaydedilmez.
+2. Her satır ürünün **o andaki adını, miktarını, birimini ve fiyatını** alır; satır toplamı =
+   fiyat × adet, toplam = toplamların toplamı, hepsi iki ondalıklı `BigDecimal`.
+3. `PaymentGateway.pay(total)`. Ödendiyse → durum `PAID`.
+4. Sipariş müşteri bilgileriyle (ad, telefon, e-posta, il, ilçe, adres) ve satırlarıyla
+   kaydedilir.
 
-- **The id** is a random UUID, made by the backend.
-- **The number** comes from a database sequence starting at **1001**: four digits from the first
-  order, as in the sketch, and the first customer is not told they are the first.
-- **The phone** is checked with the ZEY-24 rule and saved in one form, `05xxxxxxxxx`, whatever
-  the customer typed (`+90 532 …`, `(0532) …`). The producer (F4) then reads every number the
-  same way.
-- **Other text** is saved with the spaces at the start and end removed.
+- **Kimlik** rastgele bir UUID, backend üretir.
+- **Numara** **1001**'den başlayan bir veritabanı sequence'inden gelir: ilk siparişten itibaren
+  dört basamak, çizimdeki gibi; ilk müşteriye ilk olduğu söylenmez.
+- **Telefon** ZEY-24 kuralıyla kontrol edilir ve müşteri nasıl yazarsa yazsın (`+90 532 …`,
+  `(0532) …`) tek biçimde kaydedilir: `05xxxxxxxxx`. Üretici (F4) her numarayı aynı biçimde
+  okur.
+- **Diğer metinler** baştaki ve sondaki boşluklar silinerek kaydedilir.
 
-### Validation (Bean Validation)
+### Doğrulama (Bean Validation)
 
-New dependency `spring-boot-starter-validation`. The DTOs carry the rules (`@NotBlank`,
-`@Pattern`, `@Size(min = 1)`, `@Min(1) @Max(10)`, `@Valid` on the nested parts). The rules are
-the ZEY-24 table; the messages are not repeated, because the 400 names only the field.
+Yeni bağımlılık `spring-boot-starter-validation`. Kurallar DTO'larda (`@NotBlank`, `@Pattern`,
+`@Size(min = 1)`, `@Min(1) @Max(10)`, iç parçalarda `@Valid`). Kurallar ZEY-24 tablosu;
+mesajlar tekrarlanmaz, çünkü 400 yalnızca alanı söyler.
 
-`ProblemDetailHandler` turns a failed validation into the contract's `BadRequest`: `errors`
-lists each wrong field by its path in the request (`customer.phone`, `lines`,
-`lines[1].quantity`); an unknown product is `lines[i].productId`. A body that is not JSON is a
-400 without `errors`. A 400 is not logged as an error: it is an answer, not a failure.
+`ProblemDetailHandler` başarısız doğrulamayı kontrattaki `BadRequest`'e çevirir: `errors` her
+hatalı alanı istekteki yoluyla sayar (`customer.phone`, `lines`, `lines[1].quantity`);
+bilinmeyen ürün `lines[i].productId`'dir. JSON olmayan bir gövde `errors`'suz 400'dür. 400 hata
+olarak loglanmaz: o bir cevaptır, arıza değil.
 
-### Tables
+### Tablolar
 
-`orders` (id UUID, number BIGINT unique from the sequence, status, the six customer fields,
-total `NUMERIC(10,2)`, created_at) and `order_lines` (id, order_id, product_id, name, amount,
-unit, quantity, unit_price and line_total `NUMERIC(10,2)`). Created by Hibernate
-(`ddl-auto=update`); both are new tables, so no hand step is needed.
+`orders` (id UUID, number sequence'ten gelen benzersiz BIGINT, status, altı müşteri alanı, total
+`NUMERIC(10,2)`, created_at) ve `order_lines` (id, order_id, product_id, name, amount, unit,
+quantity, unit_price ve line_total `NUMERIC(10,2)`). Hibernate oluşturur (`ddl-auto=update`);
+ikisi de yeni tablo, elle adım gerekmez.
 
-`order_lines.product_id` keeps the link to the product, but the line does not read through it:
-name and price are copied, so a later price change does not change a placed order.
+`order_lines.product_id` ürüne bağlantıyı tutar ama satır onun üzerinden okumaz: ad ve fiyat
+kopyalanır, böylece sonraki bir fiyat değişikliği verilmiş siparişi değiştirmez.
 
-## Interface: frontend
+## Arayüz: frontend
 
 ### `placeOrder` (Server Action)
 
@@ -427,350 +422,340 @@ export async function placeOrder(
 ): Promise<{ ok: true; id: string } | { ok: false }>;
 ```
 
-- Calls `POST ${BACKEND_URL}/orders` with `{ customer: details, lines }`, with
-  `BACKEND_TIMEOUT_MS`.
-- 201 → `{ ok: true, id }`. Anything else (400, 500, a timeout, no connection) → `{ ok: false }`.
-  The browser learns nothing more: the details stay on the server (logged there).
-- It sends no price: `CartLine` has one, but only `id` and `quantity` are copied.
+- `BACKEND_TIMEOUT_MS` ile `POST ${BACKEND_URL}/orders` çağırır, gövde
+  `{ customer: details, lines }`.
+- 201 → `{ ok: true, id }`. Başka her şey (400, 500, zaman aşımı, bağlantı yok) →
+  `{ ok: false }`. Tarayıcı fazlasını öğrenmez: ayrıntı sunucuda kalır (orada loglanır).
+- Fiyat göndermez: `CartLine`'da fiyat var ama yalnızca `id` ve `quantity` kopyalanır.
 
-### `CheckoutContents`: the button
+### `CheckoutContents`: düğme
 
-- A "Siparişi tamamla" button (`type="submit"` of the delivery form) under the summary, as in the
-  sketch.
-- **Pressed with a wrong field:** every wrong field shows its message at once (the "left" set
-  becomes every field), focus moves to the first wrong field in the form's order, nothing is
-  sent. The "left" set therefore moves up from `DeliveryForm` into `CheckoutContents`, as the
-  ZEY-24 spec foresaw.
-- **Pressed with every field right:** the button is disabled and reads "Gönderiliyor…" until the
-  answer; pressing again does nothing.
-- **`{ ok: true, id }`:** the cart is emptied (a new `clear` action of the cart reducer, which also
-  clears the saved record), then `router.push("/siparis/<id>")`.
-- **`{ ok: false }`:** under the button, `role="alert"`: "Siparişiniz alınamadı. Lütfen biraz sonra
-  tekrar deneyin." The button is active again; the cart and the form are unchanged.
+- Özetin altında bir "Siparişi tamamla" düğmesi (teslimat formunun `type="submit"`'i), çizimdeki
+  gibi.
+- **Hatalı bir alanla basılınca:** her hatalı alan mesajını birden gösterir ("çıkılan" küme
+  bütün alanlar olur), odak formun sırasındaki ilk hatalı alana gider, hiçbir şey gitmez. Bu
+  yüzden "çıkılan" küme, ZEY-24 spec'inin öngördüğü gibi `DeliveryForm`'dan
+  `CheckoutContents`'e taşınır.
+- **Bütün alanlar doğruyken basılınca:** cevap gelene kadar düğme pasif ve "Gönderiliyor…";
+  tekrar basmak bir şey yapmaz.
+- **`{ ok: true, id }`:** sepet boşaltılır (sepet reducer'ının yeni `clear` eylemi, kayıtlı
+  kaydı da temizler), sonra `router.push("/siparis/<id>")`.
+- **`{ ok: false }`:** düğmenin altında, `role="alert"`: "Siparişiniz alınamadı. Lütfen biraz
+  sonra tekrar deneyin." Düğme yeniden aktif; sepet ve form değişmez.
 
-### The confirmation page
+### Onay sayfası
 
-`app/(magaza)/siparis/[id]/page.tsx`, a server component, like the product page: it calls
-`GET /orders/{id}` on every visit, so a reload or a shared link shows the same order.
+`app/(magaza)/siparis/[id]/page.tsx`, ürün sayfası gibi bir server component: her ziyarette
+`GET /orders/{id}` çağırır, böylece yenileme ya da paylaşılan bağlantı aynı siparişi gösterir.
 
 - ✓, "Siparişiniz alındı" (`h1`), "Sipariş no: 1001".
-- The lines as in `OrderSummary` (`"<name> <amount> × <quantity>"`, line total) and "Toplam",
-  from the **server's** prices. `OrderSummary` takes cart lines today; the page maps the order
-  lines to the shape it shows instead of copying the markup (a refactor candidate, not this
-  ticket's).
-- An "Ana sayfaya dön" link to `/`.
-- The header shows "Sepet (0)": the cart was emptied before the page opened.
-- 404 from the backend → Next.js `notFound()`. Another failure → the error page, as on the
-  product page.
+- Satırlar `OrderSummary`'deki gibi (`"<ad> <miktar> × <adet>"`, satır toplamı) ve "Toplam",
+  **sunucunun** fiyatlarıyla. `OrderSummary` bugün sepet satırı alıyor; sayfa, işaretlemeyi
+  kopyalamak yerine sipariş satırlarını gösterdiği biçime çevirir (refactor adayı, bu biletin
+  değil).
+- `/`'ya giden "Ana sayfaya dön" bağlantısı.
+- Header "Sepet (0)" gösterir: sepet sayfa açılmadan boşaltıldı.
+- Backend'den 404 → Next.js `notFound()`. Başka bir hata → ürün sayfasındaki gibi hata sayfası.
 
-## Preconditions and postconditions
+## Ön ve son koşullar
 
-**Before:** the ZEY-24 page works; the products in the cart exist in the product table.
+**Önce:** ZEY-24 sayfası çalışıyor; sepetteki ürünler ürün tablosunda var.
 
-**After a successful order:**
-- `orders` has one new row, `PAID`, with the next number; `order_lines` has one row per cart line,
-  with the price read from the product table.
-- The cart is empty, in memory and in `localStorage`.
-- The browser is on `/siparis/<id>`.
+**Başarılı siparişten sonra:**
+- `orders`'ta bir yeni satır var, `PAID`, sıradaki numarayla; `order_lines`'ta her sepet satırı
+  için bir satır var, fiyat ürün tablosundan okunmuş.
+- Sepet boş, hem bellekte hem `localStorage`'da.
+- Tarayıcı `/siparis/<id>`'de.
 
-**After a failed order:** no row was added, the cart and the form are as they were, and the
-message is shown.
+**Başarısız siparişten sonra:** satır eklenmedi, sepet ve form olduğu gibi, mesaj görünüyor.
 
-## Invariants
+## Değişmezler
 
-- No price crosses from the browser to the backend; the backend's total is the only one saved.
-- An order is saved only once it is paid: there is no order without a payment and no payment
-  without an order (one transaction; the fake cannot fail yet, ZEY-26 tests the refusal).
-- `OrderService` does not know which payment provider is behind `PaymentGateway` (ArchUnit).
-- The confirmation page and `GET /orders/{id}` never show the name, phone, email or address.
-- The cart is emptied only after a 201.
+- Tarayıcıdan backend'e fiyat geçmez; kaydedilen tek toplam backend'inkidir.
+- Sipariş yalnızca ödendiyse kaydedilir: ödemesiz sipariş, siparişsiz ödeme olmaz (tek
+  transaction; sahte uygulama henüz başarısız olamaz, reddi ZEY-26 test eder).
+- `OrderService` `PaymentGateway`'in arkasında hangi sağlayıcının olduğunu bilmez (ArchUnit).
+- Onay sayfası ve `GET /orders/{id}` ad, telefon, e-posta ya da adres göstermez.
+- Sepet yalnızca 201'den sonra boşaltılır.
 
-## Failure modes
+## Hata durumları
 
-- **The backend is asleep** (Render free plan): the request may take up to a minute, the page
-  waits up to `BACKEND_TIMEOUT_MS` and then shows the message. The order may still be saved after
-  the page gave up; the customer could then order twice. Accepted for the MVP: the paid plan
-  before going live removes the long sleep (ZEY-15 note).
-- **A product was removed after it was put in the cart:** 400 on `lines[i].productId`; the
-  customer sees the general message. Telling which product is out of scope.
-- **The cart page shows an old price:** the order uses the current price; the confirmation page
-  shows what was charged. A warning for the difference is out of scope.
-- **Double press:** the disabled button stops a second request from the same page.
+- **Backend uyuyor** (Render ücretsiz plan): istek bir dakikaya kadar sürebilir; sayfa
+  `BACKEND_TIMEOUT_MS` kadar bekler, sonra mesajı gösterir. Sayfa vazgeçtikten sonra sipariş
+  yine de kaydedilebilir; müşteri o zaman iki kez sipariş verebilir. MVP için kabul: canlıdan
+  önceki ücretli plan uzun uykuyu kaldırır (ZEY-15 notu).
+- **Bir ürün sepete konduktan sonra kaldırıldı:** `lines[i].productId` ile 400; müşteri genel
+  mesajı görür. Hangi ürün olduğunu söylemek kapsam dışı.
+- **Sepet sayfası eski bir fiyat gösteriyor:** sipariş güncel fiyatı kullanır; onay sayfası
+  alınan tutarı gösterir. Fark için uyarı kapsam dışı.
+- **Çift basma:** pasif düğme aynı sayfadan ikinci isteği durdurur.
 
-## Known limits
+## Bilinen sınırlar
 
-- The general message does not say what went wrong: the frontend checks the fields first, so a
-  400 means a bug or an old cart, not a typing mistake.
-- Anyone with the confirmation link sees the products and the total, but nothing personal.
-- `ddl-auto` creates the tables; Flyway comes with go-live preparation.
+- Genel mesaj neyin yanlış gittiğini söylemez: frontend alanları önce kontrol eder, yani bir 400
+  yazım hatası değil, bir hata ya da eski bir sepet demektir.
+- Onay bağlantısına sahip herkes ürünleri ve toplamı görür, ama kişisel hiçbir şey görmez.
+- Tabloları `ddl-auto` oluşturur; Flyway canlıya hazırlıkta gelir.
 
-## Checks
+## Kontroller
 
-Backend, `OrderControllerTest` (against `zeydem_test`, the sample products: id 1 `450.00`,
-id 3 `320.00`):
-- **Given** a right request with product 1 × 2 and product 3 × 1 **When** `POST /orders`
-  **Then** 201, a `Location` of `/orders/<id>`, status `PAID`, line totals `900.00` and `320.00`,
-  total `1220.00`, and the body has exactly the contract's fields.
-- **Given** two orders in a row **Then** the second number is the first plus one.
-- **Given** a placed order **When** `GET /orders/<id>` **Then** 200 with the same number, lines and
-  total, and no customer field.
-- **Given** a random UUID, or `1001` **When** `GET /orders/…` **Then** 404.
-- **Given** each customer field empty or only spaces **Then** 400 with that field in `errors`.
-- **Given** the phone `0212 123 45 67` **Then** 400, `customer.phone`; **given**
-  `+90 532 123 45 67` **Then** 201 and the saved phone is `05321234567`.
-- **Given** the email `ayse@ornek` **Then** 400, `customer.email`.
-- **Given** no lines **Then** 400, `lines`; **given** a quantity of 0 or 11 **Then** 400,
-  `lines[0].quantity`.
-- **Given** no `customer`, or a line without `productId` or without `quantity` **Then** 400,
-  `customer`, `lines[0].productId` or `lines[0].quantity`: the contract requires them, so a
-  missing one is a broken rule, not a 500.
-- **Given** product id 999 **Then** 400, `lines[0].productId`, and no order is saved.
-- **Given** a request with a `price` of `1.00` on a line **Then** 201 and the total is still the
-  product table's: an unknown field is ignored (Spring's default), so a client that sends more
-  than the contract asks for changes nothing.
+Backend, `OrderControllerTest` (`zeydem_test`'e karşı; örnek ürünler: id 1 `450.00`, id 3
+`320.00`):
+- Ürün 1 × 2 ve ürün 3 × 1 ile doğru bir istekle `POST /orders` yapılınca → 201, `/orders/<id>`
+  `Location`'ı, durum `PAID`, satır toplamları `900.00` ve `320.00`, toplam `1220.00`, gövdede
+  tam olarak kontratın alanları.
+- Art arda iki sipariş verilince → ikinci numara birincinin bir fazlası.
+- Verilmiş bir sipariş için `GET /orders/<id>` yapılınca → aynı numara, satırlar ve toplamla 200,
+  müşteri alanı yok.
+- Rastgele bir UUID ya da `1001` ile `GET /orders/…` yapılınca → 404.
+- Her müşteri alanı boş ya da yalnızca boşlukken → `errors`'ta o alanla 400.
+- Telefon `0212 123 45 67` iken → 400, `customer.phone`; `+90 532 123 45 67` iken → 201 ve
+  kaydedilen telefon `05321234567`.
+- E-posta `ayse@ornek` iken → 400, `customer.email`.
+- Satır yokken → 400, `lines`; adet 0 ya da 11 iken → 400, `lines[0].quantity`.
+- `customer` yokken, ya da bir satırda `productId` veya `quantity` yokken → 400, `customer`,
+  `lines[0].productId` ya da `lines[0].quantity`: kontrat bunları zorunlu tutar, eksik olan kural
+  ihlalidir, 500 değil.
+- Ürün id'si 999 iken → 400, `lines[0].productId`, sipariş kaydedilmez.
+- Bir satırda `price: 1.00` gönderilince → 201 ve toplam yine ürün tablosununki: bilinmeyen alan
+  görmezden gelinir (Spring'in varsayılanı), kontratın istediğinden fazlasını gönderen bir
+  istemci hiçbir şeyi değiştiremez.
 
-Backend, `OrderServiceTest` (`@SpringBootTest` against `zeydem_test`, `@Transactional`;
-`PaymentGateway` replaced with `@MockitoBean`, which records what it was asked):
-- **Given** product 1 × 2 **Then** the gateway was asked to pay `900.00`.
+Backend, `OrderServiceTest` (`zeydem_test`'e karşı `@SpringBootTest`, `@Transactional`;
+`PaymentGateway` yerine, kendisinden ne istendiğini kaydeden `@MockitoBean`):
+- Ürün 1 × 2 iken → gateway'den `900.00` ödemesi istenmiş olur.
 
 Backend, `LayerRulesTest`:
-- `service` does not depend on `payment`.
+- `service` `payment`'a bağlı değil.
 
-Frontend, `CheckoutContents` (the ZEY-23 cart; `placeOrder` replaced by a test double):
-- **Given** empty fields **When** the customer presses "Siparişi tamamla" **Then** all six
-  "… gerekli." messages, focus on Ad soyad, and `placeOrder` was not called.
-- **Given** right fields except a wrong phone **When** pressed **Then** focus on Telefon.
-- **Given** right fields **When** pressed **Then** `placeOrder` gets the details and lines with
-  `productId` and `quantity` only, and the button reads "Gönderiliyor…" and is disabled while it
-  waits.
-- **Given** `placeOrder` answers `{ ok: true, id }` **Then** the cart is empty and the router went
-  to `/siparis/<id>`.
-- **Given** `placeOrder` answers `{ ok: false }` **Then** the message is shown, the button is
-  active, the cart still has its three lines and the fields keep their values.
+Frontend, `CheckoutContents` (ZEY-23 sepeti; `placeOrder` yerine test dublörü):
+- Alanlar boşken müşteri "Siparişi tamamla"ya basınca → altı "… gerekli." mesajının hepsi, odak
+  Ad soyad'da, `placeOrder` çağrılmamış.
+- Telefon dışında alanlar doğruyken basınca → odak Telefon'da.
+- Alanlar doğruyken basınca → `placeOrder` bilgileri ve yalnızca `productId` ile `quantity`
+  taşıyan satırları alır; beklerken düğme "Gönderiliyor…" ve pasif.
+- `placeOrder` `{ ok: true, id }` dönünce → sepet boş, router `/siparis/<id>`'ye gitmiş.
+- `placeOrder` `{ ok: false }` dönünce → mesaj görünür, düğme aktif, sepette hâlâ üç satır var,
+  alanlar değerlerini korur.
 
-Frontend, `placeOrder`, with `fetch` replaced:
-- **Given** 201 **Then** `{ ok: true, id }`; **given** 400, 500 or a rejected fetch **Then**
-  `{ ok: false }`.
+Frontend, `placeOrder`, `fetch` yerine dublörle:
+- 201 gelince → `{ ok: true, id }`; 400, 500 ya da reddedilen fetch'te → `{ ok: false }`.
 
-Frontend, the confirmation page, with `fetch` replaced:
-- **Given** an order **Then** "Siparişiniz alındı", "Sipariş no: 1001", each line, "Toplam" with the
-  server's total, and an "Ana sayfaya dön" link to `/`.
+Frontend, onay sayfası, `fetch` yerine dublörle:
+- Bir sipariş varken → "Siparişiniz alındı", "Sipariş no: 1001", her satır, sunucunun toplamıyla
+  "Toplam" ve `/`'ya giden "Ana sayfaya dön" bağlantısı.
 
-## Must still work
+## Bozulmamalı
 
-- The ZEY-23 and ZEY-24 checks (the form, the summary, field messages on leaving a field).
-- The cart page checks (ZEY-20, ZEY-21, ZEY-22) and the saved cart (ZEY-18).
-- `GET /products` and `GET /products/{slug}`, and `LayerRulesTest`.
-- `./mvnw test` in `backend/`; `npm test`, `npm run lint` and `npm run build` in `frontend/`; the
-  build lists `/siparis/[id]`.
+- ZEY-23 ve ZEY-24 kontrolleri (form, özet, alandan çıkınca alan mesajları).
+- Sepet sayfası kontrolleri (ZEY-20, ZEY-21, ZEY-22) ve kayıtlı sepet (ZEY-18).
+- `GET /products` ve `GET /products/{slug}`, ve `LayerRulesTest`.
+- `backend/`'de `./mvnw test`; `frontend/`'de `npm test`, `npm run lint` ve `npm run build`;
+  build `/siparis/[id]`'yi listeler.
 
-## Out of scope
+## Kapsam dışı
 
-iyzico, the card field, "Ödeme yapılıyor…" (ZEY-41); a refused payment (ZEY-26); stock
-(ZEY-27); sending the email (ZEY-40); Flyway; the producer's order list (F4); telling the customer
-which product was unknown; a warning when the cart's price differs from the server's; one shared
-summary component for the cart, checkout and confirmation pages (refactor candidate).
+iyzico, kart alanı, "Ödeme yapılıyor…" (ZEY-41); reddedilen ödeme (ZEY-26); stok (ZEY-27);
+e-posta gönderimi (ZEY-40); Flyway; üreticinin sipariş listesi (F4); müşteriye hangi ürünün
+bilinmediğini söylemek; sepetin fiyatı sunucununkinden farklıysa uyarı; sepet, ödeme ve onay
+sayfaları için ortak tek özet bileşeni (refactor adayı).
 
-# ZEY-41: The customer pays through iyzico with a test card
+# ZEY-41: Müşteri test kartıyla iyzico üzerinden öder
 
-Jira: ZEY-41 · GitHub: #46 · Sketch: `05-checkout.png`
+Jira: ZEY-41 · GitHub: #46 · Çizim: `05-checkout.png`
 
-ZEY-25's fake payment is replaced by the iyzico sandbox behind the same `PaymentGateway`. The
-customer pays on iyzico's own payment page and comes back to the site; the card number never
-reaches Zeydem. The site says it is a test site: no money is taken.
+ZEY-25'in sahte ödemesinin yerine aynı `PaymentGateway`'in arkasına iyzico sandbox'ı gelir.
+Müşteri iyzico'nun kendi ödeme sayfasında öder ve siteye döner; kart numarası Zeydem'e hiç
+ulaşmaz. Site bir deneme sitesi olduğunu söyler: ödeme alınmaz.
 
-## Decisions
+## Kararlar
 
-- **iyzico's hosted payment page** (`paymentPageUrl`), not the card field embedded in `/odeme`
-  (`checkoutFormContent`): it needs no foreign script inside React. The embedded field is later.
-- **The callback comes to the Next.js server** (`POST /odeme/sonuc`), which asks the backend to
-  confirm it. The browser still never calls the backend, and the backend does not need to know
-  the site's address for redirects.
-- **A refused card leaves the order `PENDING`.** No new status; trying again places a new order.
-  The other failures (no answer, a late answer, a broken connection) are ZEY-26's.
+- **iyzico'nun kendi ödeme sayfası** (`paymentPageUrl`), `/odeme`'ye gömülü kart alanı
+  (`checkoutFormContent`) değil: React'e yabancı script gerekmez. Gömülü alan sonraya.
+- **Dönüş Next.js sunucusuna gelir** (`POST /odeme/sonuc`), o backend'den doğrulamasını ister.
+  Tarayıcı yine backend'i çağırmaz, backend'in yönlendirme için sitenin adresini bilmesi gerekmez.
+- **Reddedilen kartta sipariş `PENDING` kalır.** Yeni durum yok; yeniden denemek yeni sipariş
+  açar. Diğer hatalar (cevap yok, geç cevap, kopan bağlantı) ZEY-26'nın.
 
-## What the iyzico documentation says
+## iyzico dokümanı ne diyor
 
-The five questions, read before any code (Checkout Form, https://docs.iyzico.com/en/):
+Koddan önce okunan beş soru (Checkout Form, https://docs.iyzico.com/en/):
 
-1. **What can I ask for?** `POST /payment/iyzipos/checkoutform/initialize/auth/ecom` starts a
-   payment; `POST /payment/iyzipos/checkoutform/auth/ecom/detail` reads its result by token.
-2. **What do I have to send?** `price`, `paidPrice`, `currency`, `basketId`, `callbackUrl`,
-   `buyer` (id, name, surname, gsmNumber, email, identityNumber, registrationAddress, ip, city,
-   country), `shippingAddress` and `billingAddress` (contactName, city, country, address),
-   `basketItems` (id, name, category1, itemType, price). The basket items must add up to `price`.
-   Every request is signed with the API key and the secret key.
-3. **What comes back?** `status`, `token`, `paymentPageUrl`, `checkoutFormContent`,
-   `tokenExpireTime`, `signature`. The result call gives `paymentStatus` (`SUCCESS` or
-   `FAILURE`), `basketId`, `paidPrice`.
-4. **What happens when it fails?** `status: "failure"` with `errorCode`, `errorMessage`,
-   `errorGroup`, `errorName`. The documentation lists codes but does not say which ones a refused
-   card gives on the hosted page: found out by sending a request.
-5. **What are the limits?** Initialize: 8000 requests a minute; over it, `errorCode` 50000
-   "Request Limit Exceeded". The cost is not in the documentation.
+1. **Ne isteyebilirim?** `POST /payment/iyzipos/checkoutform/initialize/auth/ecom` ödemeyi
+   başlatır; `POST /payment/iyzipos/checkoutform/auth/ecom/detail` sonucu token ile okur.
+2. **Ne göndermeliyim?** `price`, `paidPrice`, `currency`, `basketId`, `callbackUrl`, `buyer`
+   (id, name, surname, gsmNumber, email, identityNumber, registrationAddress, ip, city, country),
+   `shippingAddress` ve `billingAddress` (contactName, city, country, address), `basketItems`
+   (id, name, category1, itemType, price). Sepet kalemlerinin toplamı `price`'a eşit olmalı. Her
+   istek API anahtarı ve gizli anahtarla imzalanır.
+3. **Ne döner?** `status`, `token`, `paymentPageUrl`, `checkoutFormContent`, `tokenExpireTime`,
+   `signature`. Sonuç çağrısı `paymentStatus` (`SUCCESS` ya da `FAILURE`), `basketId`,
+   `paidPrice` verir.
+4. **Başarısız olunca ne olur?** `status: "failure"` ile `errorCode`, `errorMessage`,
+   `errorGroup`, `errorName`. Doküman kodları listeler ama ödeme sayfasında reddedilen kartın
+   hangisini verdiğini söylemez: istek gönderilerek öğrenilir.
+5. **Sınırlar neler?** Initialize dakikada 8000 istek; aşılınca `errorCode` 50000 "Request Limit
+   Exceeded". Maliyet dokümanda yok.
 
-**What the documentation does not answer:** the exact failure for a refused test card, and the
-cost. A real sandbox request is recorded under "Recorded sandbox answer" once it is sent.
+**Dokümanın cevaplamadıkları:** reddedilen test kartının tam hatası ve maliyet. Gerçek bir
+sandbox isteği gönderilince "Kaydedilen sandbox cevabı"na yazılır.
 
-## The payment flow
+## Ödeme akışı
 
 ```mermaid
 sequenceDiagram
-    actor C as Customer
-    participant B as CheckoutContents (browser)
-    participant N as Next.js server
+    actor C as Müşteri
+    participant B as CheckoutContents (tarayıcı)
+    participant N as Next.js sunucusu
     participant O as Backend
     participant I as iyzico (sandbox)
 
-    C->>B: presses "Siparişi tamamla", every field right
+    C->>B: "Siparişi tamamla"ya basar, bütün alanlar doğru
     B->>N: placeOrder(details, lines)
     N->>O: POST /orders
-    O->>O: prices, total, save the order PENDING
-    O->>I: initialize (basketId = order id, callbackUrl = SITE_URL/odeme/sonuc)
+    O->>O: fiyatlar, toplam, sipariş PENDING kaydedilir
+    O->>I: initialize (basketId = sipariş id, callbackUrl = SITE_URL/odeme/sonuc)
     I-->>O: token, paymentPageUrl
-    O-->>N: 201 order (PENDING) and paymentPageUrl
+    O-->>N: 201 sipariş (PENDING) ve paymentPageUrl
     N-->>B: { ok, paymentPageUrl }
-    B-->>C: goes to iyzico's page, the cart is kept
-    C->>I: card details (never through Zeydem)
-    I-->>C: back to SITE_URL/odeme/sonuc with the token (form POST)
+    B-->>C: iyzico'nun sayfasına gider, sepet kalır
+    C->>I: kart bilgileri (Zeydem'den hiç geçmez)
+    I-->>C: token ile SITE_URL/odeme/sonuc'a döner (form POST)
     C->>N: POST /odeme/sonuc token
     N->>O: POST /payments {token}
-    O->>I: read the result by token
+    O->>I: sonucu token ile okur
     I-->>O: paymentStatus, basketId
     alt SUCCESS
-        O->>O: the order becomes PAID (once, even if asked twice)
+        O->>O: sipariş PAID olur (iki kez sorulsa da bir kez)
         O-->>N: 200 {id, status: PAID}
-        N-->>C: 303 to /siparis/<id>?yeni=1, the cart is emptied there
-    else FAILURE, or the backend fails
-        O-->>N: 200 {id, status: PENDING}, or an error
-        N-->>C: 303 to /odeme?odeme=basarisiz, the message, the cart kept
+        N-->>C: 303 ile /siparis/<id>?yeni=1, sepet orada boşalır
+    else FAILURE ya da backend hatası
+        O-->>N: 200 {id, status: PENDING} ya da hata
+        N-->>C: 303 ile /odeme?odeme=basarisiz, mesaj, sepet kalır
     end
 ```
 
-## Interface: backend
+## Arayüz: backend
 
-Contract (`contracts/openapi.yaml`):
-- `Order.status` is `PENDING` or `PAID`.
-- `POST /orders` answers 201 with the order (`PENDING`) and `paymentPageUrl`, iyzico's page.
-  If iyzico cannot start the payment, 500 and nothing is saved.
-- `POST /payments` with `{ token }`: asks iyzico for the result. 200 `{ id, status }`: `PAID`
-  when iyzico says `SUCCESS`, `PENDING` when it refused. 400 with `errors: [{ field: "token" }]`
-  for an empty token or one iyzico does not know. Asked twice, the order stays `PAID` and the
-  answer is the same.
-- `GET /orders/{id}` is unchanged; it may now answer a `PENDING` order.
+Kontrat (`contracts/openapi.yaml`):
+- `Order.status` `PENDING` ya da `PAID`.
+- `POST /orders` 201 ile siparişi (`PENDING`) ve iyzico'nun sayfası `paymentPageUrl`'i döner.
+  iyzico ödemeyi başlatamazsa 500 ve hiçbir şey kaydedilmez.
+- `POST /payments`, `{ token }` ile: sonucu iyzico'ya sorar. 200 `{ id, status }`: iyzico
+  `SUCCESS` derse `PAID`, reddettiyse `PENDING`. Boş ya da iyzico'nun tanımadığı token için 400,
+  `errors: [{ field: "token" }]`. İki kez sorulursa sipariş `PAID` kalır, cevap aynıdır.
+- `GET /orders/{id}` değişmez; artık `PENDING` bir sipariş de dönebilir.
 
-`PaymentGateway` becomes two steps:
+`PaymentGateway` iki adımlı olur:
 
 ```java
-String start(PaymentStart start);              // iyzico's page for this order
-PaymentConfirmation confirm(String token);     // the order id and PAID or REFUSED
+String start(PaymentStart start);              // bu siparişin iyzico sayfası
+PaymentConfirmation confirm(String token);     // sipariş id'si ve PAID ya da REFUSED
 ```
 
-`PaymentStart` carries the order id, the total, the customer and each line's name, product id and
-line total. `PaymentResult` gains `REFUSED`; the service's `switch` must handle it. A token iyzico
-does not know is an `UnknownPaymentException` (400).
+`PaymentStart` sipariş id'sini, toplamı, müşteriyi ve her satırın adını, ürün id'sini, satır
+toplamını taşır. `PaymentResult`'a `REFUSED` eklenir; service'teki `switch` onu ele almak zorunda.
+iyzico'nun tanımadığı token bir `UnknownPaymentException`'dır (400).
 
-`IyzicoGateway` (`payment` package, iyzipay-java 2.0.142, new dependency) builds the request:
-- `basketId` and `conversationId`: the order id. `callbackUrl`: `SITE_URL` + `/odeme/sonuc`.
-- `buyer`: name and surname split at the last space; `gsmNumber` as `+905xxxxxxxxx`;
-  `identityNumber` `11111111111` (accepted by the sandbox; a live account needs the real one);
-  `ip` a fixed address (the customer's is not passed through yet).
-- Both addresses from the delivery details; `basketItems`: one per line, `PHYSICAL`, category
-  "Gıda", price = the line total.
-- Settings: `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL`
-  (`https://sandbox-api.iyzipay.com`), `SITE_URL` (`http://localhost:3000` locally, the Vercel
-  address live). In `backend/.env` locally and in Render; never in git.
+`IyzicoGateway` (`payment` paketi, iyzipay-java 2.0.142, yeni bağımlılık) isteği kurar:
+- `basketId` ve `conversationId`: sipariş id'si. `callbackUrl`: `SITE_URL` + `/odeme/sonuc`.
+- `buyer`: ad ve soyad son boşluktan bölünür; `gsmNumber` `+905xxxxxxxxx`; `identityNumber`
+  `11111111111` (sandbox kabul eder; canlı hesap gerçeğini ister); `ip` sabit bir adres
+  (müşterinin adresi henüz taşınmıyor).
+- İki adres de teslimat bilgilerinden; `basketItems`: satır başına bir tane, `PHYSICAL`,
+  kategori "Gıda", fiyat = satır toplamı.
+- Ayarlar: `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL`
+  (`https://sandbox-api.iyzipay.com`), `SITE_URL` (yerelde `http://localhost:3000`, canlıda
+  Vercel adresi). Yerelde `backend/.env`'de, Render'da; asla git'te değil.
 
-The fake moves to the tests (`FakePaymentGateway`, profile `test`): `start` answers
-`https://pay.test/<order id>`; `confirm("paid:<id>")` is `PAID`, `confirm("refused:<id>")` is
-`REFUSED`, any other token is unknown. `IyzicoGateway` runs in every other profile.
+Sahte uygulama testlere taşınır (`FakePaymentGateway`, `test` profili): `start`
+`https://pay.test/<sipariş id>` döner; `confirm("paid:<id>")` `PAID`, `confirm("refused:<id>")`
+`REFUSED`, başka her token tanınmaz. `IyzicoGateway` diğer bütün profillerde çalışır.
 
-## Interface: frontend
+## Arayüz: frontend
 
-- `placeOrder` answers `{ ok: true, paymentPageUrl } | { ok: false }`.
-- `CheckoutContents`: on `ok`, `goTo(paymentPageUrl)` (`src/lib/navigate.ts`, a one-line wrapper of
-  `window.location.assign`, so tests can replace it). The cart is **not** emptied here.
-- A note above the button: "Bu bir deneme sitesidir; ödeme alınmaz. iyzico test kartlarıyla
+- `placeOrder` `{ ok: true, paymentPageUrl } | { ok: false }` döner.
+- `CheckoutContents`: `ok` gelince `goTo(paymentPageUrl)` (`src/lib/navigate.ts`,
+  `window.location.assign`'ı saran tek satır; testler onu değiştirebilsin diye). Sepet burada
+  **boşalmaz**.
+- Düğmenin üstünde not: "Bu bir deneme sitesidir; ödeme alınmaz. iyzico test kartlarıyla
   deneyebilirsiniz."
-- `app/(magaza)/odeme/sonuc/route.ts`, `POST`: reads `token` from the form, calls
-  `POST ${BACKEND_URL}/payments`. `PAID` → 303 to `/siparis/<id>?yeni=1`; anything else (refused,
-  400, 500, no answer) → 303 to `/odeme?odeme=basarisiz`.
+- `app/(magaza)/odeme/sonuc/route.ts`, `POST`: formdan `token`'ı okur,
+  `POST ${BACKEND_URL}/payments` çağırır. `PAID` → 303 ile `/siparis/<id>?yeni=1`; başka her şey
+  (red, 400, 500, cevap yok) → 303 ile `/odeme?odeme=basarisiz`.
 - `/odeme?odeme=basarisiz`: `role="alert"`: "Ödeme tamamlanamadı. Kartınız onaylanmadı ya da bir
-  sorun oldu; lütfen tekrar deneyin." The cart is kept; the fields start empty again (they are
-  never saved).
-- `/siparis/[id]`: a `PENDING` order is not found (it is not "alındı" yet). With `?yeni=1` it
-  renders `ClearCart`, a small client component that empties the cart once.
+  sorun oldu; lütfen tekrar deneyin." Sepet kalır; alanlar yeniden boş başlar (hiç saklanmazlar).
+- `/siparis/[id]`: `PENDING` bir sipariş bulunamaz (henüz "alındı" değil). `?yeni=1` ile sepeti
+  bir kez boşaltan küçük bir istemci bileşeni, `ClearCart`, çizilir.
 
-## Invariants
+## Değişmezler
 
-- The card number never reaches the Next.js server or the backend.
-- An order is `PAID` only after the backend has read `SUCCESS` from iyzico itself; the callback's
-  own data is not trusted.
-- The cart is emptied only on the confirmation page of a paid order.
+- Kart numarası Next.js sunucusuna da backend'e de ulaşmaz.
+- Sipariş ancak backend iyzico'dan `SUCCESS`'i kendisi okuduktan sonra `PAID` olur; dönüşün kendi
+  verisine güvenilmez.
+- Sepet yalnızca ödenmiş bir siparişin onay sayfasında boşalır.
 
-## Failure modes
+## Hata durumları
 
-- **Refused card:** iyzico's own page shows the refusal and lets the customer try another card;
-  the order stays `PENDING` and the cart is kept. If iyzico sends the customer back with a failed
-  payment, `/odeme` shows the message.
-- **iyzico cannot start the payment** (wrong key, down): 500 on `POST /orders`, nothing saved;
-  the checkout shows ZEY-25's general message.
-- **The customer closes iyzico's page:** the order stays `PENDING`; nothing else happens.
-- **The same callback twice** (reload): the order is `PAID` once; the second answer is the same.
+- **Reddedilen kart:** iyzico kendi sayfasında reddi gösterir, başka kartla denemeye izin verir;
+  sipariş `PENDING` kalır, sepet durur. iyzico müşteriyi başarısız ödemeyle geri gönderirse
+  `/odeme` mesajı gösterir.
+- **iyzico ödemeyi başlatamaz** (yanlış anahtar, kapalı): `POST /orders` 500, hiçbir şey
+  kaydedilmez; ödeme sayfası ZEY-25'in genel mesajını gösterir.
+- **Müşteri iyzico'nun sayfasını kapatır:** sipariş `PENDING` kalır; başka bir şey olmaz.
+- **Aynı dönüş iki kez** (sayfa yenileme): sipariş bir kez `PAID` olur; ikinci cevap aynıdır.
 
-## Known limits
+## Bilinen sınırlar
 
-- `PENDING` orders that were never paid stay in the table; cleaning them up is later.
-- The buyer's IP is a fixed address and the identity number a sandbox one.
-- The fields are empty again after a refused payment.
+- Hiç ödenmemiş `PENDING` siparişler tabloda kalır; temizliği sonraya.
+- Alıcının IP'si sabit bir adres, kimlik numarası sandbox'ınki.
+- Reddedilen ödemeden sonra alanlar yeniden boştur.
 
-## Checks
+## Kontroller
 
-Backend, `OrderControllerTest` (the fake gateway):
-- **Given** a right request **When** `POST /orders` **Then** 201, status `PENDING`,
-  `paymentPageUrl` `https://pay.test/<id>`, and the rest as in ZEY-25.
-- **Given** a placed order **When** `POST /payments {token: "paid:<id>"}` **Then** 200
-  `{id, status: PAID}`, and `GET /orders/<id>` says `PAID`.
-- **Given** the same token twice **Then** both answers are `PAID` with the same id.
-- **Given** `refused:<id>` **Then** 200 `{id, status: PENDING}`, and the order stays `PENDING`.
-- **Given** an empty token, or one the gateway does not know **Then** 400, `errors` `token`.
+Backend, `OrderControllerTest` (sahte gateway):
+- Doğru istek gelince `POST /orders` → 201, durum `PENDING`, `paymentPageUrl`
+  `https://pay.test/<id>`, gerisi ZEY-25'teki gibi.
+- Verilmiş bir siparişte `POST /payments {token: "paid:<id>"}` → 200 `{id, status: PAID}`, ve
+  `GET /orders/<id>` `PAID` der.
+- Aynı token iki kez gelince → iki cevap da aynı id ile `PAID`.
+- `refused:<id>` gelince → 200 `{id, status: PENDING}`, sipariş `PENDING` kalır.
+- Boş ya da gateway'in tanımadığı token gelince → 400, `errors` `token`.
 
-Backend, `OrderServiceTest` (`@MockitoBean`): the gateway's `start` gets the order's id and the
-total `900.00`.
+Backend, `OrderServiceTest` (`@MockitoBean`): gateway'in `start`'ı siparişin id'sini ve toplam
+`900.00`'ı alır.
 
 Frontend:
 - `placeOrder`: 201 → `{ ok: true, paymentPageUrl }`.
-- `CheckoutContents`: on `ok`, `goTo` got the page and the cart still has its lines; the test-site
-  note is shown; with the failed-payment prop, the alert is shown.
-- `odeme/sonuc/route.ts`: `PAID` → 303 to `/siparis/<id>?yeni=1`; `PENDING`, 400 or a rejected
-  fetch → 303 to `/odeme?odeme=basarisiz`.
-- `/siparis/[id]`: `PENDING` → not found; `?yeni=1` empties the saved cart.
+- `CheckoutContents`: `ok` gelince `goTo` sayfayı aldı ve sepet satırlarını koruyor; deneme sitesi
+  notu görünür; başarısız ödeme prop'uyla uyarı görünür.
+- `odeme/sonuc/route.ts`: `PAID` → 303 ile `/siparis/<id>?yeni=1`; `PENDING`, 400 ya da
+  reddedilen fetch → 303 ile `/odeme?odeme=basarisiz`.
+- `/siparis/[id]`: `PENDING` → bulunamadı; `?yeni=1` kaydedilmiş sepeti boşaltır.
 
-By hand, in the sandbox: one paid order with iyzico's success test card, one refused order with
-a refusing test card, locally and on the live site.
+Elle, sandbox'ta: iyzico'nun başarılı test kartıyla bir ödenmiş, reddeden bir test kartıyla bir
+reddedilmiş sipariş; yerelde ve canlı sitede.
 
-## Recorded sandbox answer
+## Kaydedilen sandbox cevabı
 
-Sent locally on 29 November 2026, with the sandbox keys.
+29 Kasım 2026'da yerelde, sandbox anahtarlarıyla gönderildi.
 
-- **Calls:** `initialize` (start) and `detail` (the result by token), through iyzipay-java.
-- **Fields sent:** from the delivery details, the buyer and both addresses (name split at the
-  last space, phone as `+90…`); from the order, `price`, `paidPrice`, `basketId` (the order id) and
-  one `basketItems` entry per line. Not in our data, so fixed: `identityNumber` `11111111111` and
-  the buyer's IP.
-- **Success card** (`5528790000000008`): iyzico posted the token to `/odeme/sonuc`, `detail`
-  answered `SUCCESS` with our `basketId`, the order became `PAID` (number 1003), the confirmation
-  page opened and the cart was emptied.
-- **What the documentation did not prepare for:** a refused card (`4111111111111129`, "Kart limiti
-  yetersiz") does not come back to the site. iyzico shows the error on its own page, keeps the
-  customer there to try another card, and sends no callback. The order stays `PENDING`. The
-  site's own failure path (`/odeme?odeme=basarisiz`) was not seen; it is kept for a callback with
-  a failed payment (for example a failed 3D step), and is ZEY-26's to test.
-- **Data:** Hibernate had created `orders_status_check` allowing only `PAID`, and `ddl-auto`
-  does not change an existing check. It was replaced by hand on `zeydem`, `zeydem_test` and Neon:
-  `CHECK (status IN ('PENDING','PAID'))`.
+- **Çağrılar:** `initialize` (başlat) ve `detail` (token ile sonuç), iyzipay-java üzerinden.
+- **Gönderilen alanlar:** teslimat bilgilerinden alıcı ve iki adres (ad son boşluktan bölünür,
+  telefon `+90…`); siparişten `price`, `paidPrice`, `basketId` (sipariş id'si) ve her satır için bir
+  `basketItems`. Elimizde olmadığı için sabit: `identityNumber` `11111111111` ve alıcının IP'si.
+- **Başarılı kart** (`5528790000000008`): iyzico token'ı `/odeme/sonuc`'a gönderdi, `detail`
+  bizim `basketId` ile `SUCCESS` dedi, sipariş `PAID` oldu (1003), onay sayfası açıldı, sepet boşaldı.
+- **Dokümanın hazırlamadığı:** reddedilen kart (`4111111111111129`, "Kart limiti yetersiz") siteye
+  geri dönmüyor. iyzico hatayı kendi sayfasında gösteriyor, müşteriyi başka kartla denemek için
+  orada tutuyor, callback göndermiyor. Sipariş `PENDING` kalıyor. Sitenin kendi hata yolu
+  (`/odeme?odeme=basarisiz`) görülmedi; başarısız ödemeyle gelen bir callback için (ör. başarısız
+  3D adımı) duruyor, denenmesi ZEY-26'nın.
+- **Veri:** Hibernate `orders_status_check` kısıtını yalnızca `PAID`'e izin verecek şekilde kurmuştu;
+  `ddl-auto` var olan bir kısıtı değiştirmiyor. `zeydem`, `zeydem_test` ve Neon'da elle
+  değiştirildi: `CHECK (status IN ('PENDING','PAID'))`.
 
-## Out of scope
+## Kapsam dışı
 
-No answer, a late answer, a broken connection (ZEY-26); the embedded card field; refunds,
-instalments; a live account; email (ZEY-40); cleaning up unpaid orders.
+Cevap gelmemesi, geç cevap, kopan bağlantı (ZEY-26); gömülü kart alanı; iade, taksit; canlı
+hesap; e-posta (ZEY-40); ödenmemiş siparişlerin temizliği.

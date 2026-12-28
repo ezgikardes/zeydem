@@ -1,76 +1,86 @@
-# Working notes for the assistant
+# Asistan için çalışma notları
 
-Zeydem is the online shop of a family farm in Manisa: olive oil and almonds, walnuts later.
-It is a learning project as well as a real shop, so **explaining beats finishing**.
+Zeydem, Manisa'daki bir aile çiftliğinin online mağazası: zeytinyağı ve badem, ileride ceviz.
+Hem gerçek bir mağaza hem de bir öğrenme projesi, bu yüzden **açıklamak bitirmekten önemli**.
 
-This file holds what applies to the whole repo. Each app has its own notes:
-`frontend/CLAUDE.md` for the Next.js site, `backend/CLAUDE.md` for the Spring Boot service.
+Bu dosya tüm repo için geçerli olanları tutar. Her uygulamanın kendi notları var:
+Next.js sitesi için `frontend/CLAUDE.md`, Spring Boot servisi için `backend/CLAUDE.md`.
 
-## How to work here
+## Burada nasıl çalışılır
 
-- **Test first.** Write the failing test, show it failing, then write the smallest code that
-  makes it pass.
-- **One ticket at a time.** The Jira ticket says where the work stops. If something outside it
-  looks wrong, say so — do not fix it in the same change.
-- **Spec before code.** Features have a spec in `docs/features/<feature>/spec.md`, started from
-  `docs/features/_template.md`. If the code needs something the spec does not say, update the spec
-  first.
-- **Contracts first.** Where the frontend and backend meet, the contract (request, response, error
-  shape) is written before either side. The frontend reads only contract fields; database names
-  and stack traces never cross.
-- **Bugs: investigate before fixing.** Reproduce the bug and explain the cause before changing
-  code. The fix starts with a failing regression test, then follows the usual commit stages.
-- **Ask before adding a dependency.** Small project, few packages on purpose.
-- **Explain unfamiliar code.** If a block needs more than a sentence to explain, it is probably
-  the wrong solution for this project.
-- **No personal names in docs.** CLAUDE.md, specs and decisions state the rule or the reason,
-  not who suggested it.
+- **Önce testler.** Spec'teki kontrollerin testlerini koddan önce, hepsini birlikte yaz. Başarısız
+  olduklarını göster, spec'le karşılaştır, sonra onları geçirecek en küçük kodu yaz.
+- **Bir seferde tek bilet.** İşin nerede bittiğini Jira bileti söyler. Kapsam dışında bir şey
+  yanlış görünüyorsa söyle; aynı değişiklikte düzeltme.
+- **Koddan önce spec.** Özelliklerin `docs/features/<feature>/spec.md` içinde bir spec'i var ve
+  `docs/features/_template.md`'den başlar. Kod, spec'in söylemediği bir şeye ihtiyaç duyarsa önce
+  spec'i güncelle.
+- **Önce kontrat.** Frontend ile backend'in buluştuğu yerde kontrat (istek, yanıt, hata biçimi) iki
+  taraftan önce yazılır. Frontend yalnızca kontrattaki alanları okur; veritabanı adları ve stack
+  trace sınırı geçmez.
+- **Hatalar: düzeltmeden önce araştır.** Hatayı yeniden üret ve kodu değiştirmeden önce nedenini
+  açıkla. Düzeltme başarısız bir regresyon testiyle başlar, sonra her zamanki commit aşamaları
+  izlenir.
+- **Bağımlılık eklemeden önce sor.** Küçük proje, paket sayısı bilerek az.
+- **Tanıdık olmayan kodu açıkla.** Bir kod bloğunu açıklamak bir cümleden fazlasını gerektiriyorsa,
+  muhtemelen bu proje için yanlış çözümdür.
+- **Dokümanlarda kişi ismi yok.** CLAUDE.md, spec'ler ve kararlar kuralı ya da gerekçeyi yazar,
+  kimin önerdiğini değil.
+- **Kalıcı kurallar bu dosyada durur.** Asistan ayrı bir hafıza tutmaz; kalıcı olması gereken bir
+  kuralı önce sorar, onaylanınca buraya yazar.
 
-## Tickets
+## Biletler
 
-Work is broken down from large to small:
+İş büyükten küçüğe bölünür:
 
-- **Feature:** a capability offered to the user ("Discover products"). A Jira epic.
-- **Sub-feature:** only when a feature is too big ("Add to cart" / "Edit the cart"). A label.
-- **Ticket:** one reviewable, verifiable user outcome ("A visitor sees the product list").
-  A Jira story. Simplest happy path first, then rules, validation and errors.
-- **Implementation steps:** live inside the ticket, split into BE and FE lines. Technical setup
-  (backend skeleton, database, deploy) is a step of the first ticket that needs it, never a
-  ticket of its own.
+- **Feature:** kullanıcıya sunulan bir yetenek ("Ürünleri keşfetmek"). Jira'da epik.
+- **Alt-feature:** yalnızca bir feature çok büyükse ("Sepete eklemek" / "Sepeti düzenlemek").
+  Etiket.
+- **Bilet:** incelenebilir, doğrulanabilir tek bir kullanıcı çıktısı ("Ziyaretçi ürün listesini
+  görür"). Jira'da hikaye. Önce en basit başarılı yol, sonra kurallar, doğrulama ve hatalar.
+- **Uygulama adımları:** biletin içinde yaşar, BE ve FE satırlarına ayrılır. Teknik kurulum
+  (backend iskeleti, veritabanı, deploy) ona ihtiyaç duyan ilk biletin adımıdır, asla kendi
+  başına bir bilet değildir.
 
-Jira project `ZEY` is the single place for planning. A GitHub issue is opened when work on a
-ticket starts, titled with its key (`ZEY-12: …`). Branch names and commit messages carry the key.
-Ticket bodies follow `.github/ISSUE_TEMPLATE/ticket.md`. They are written together at the start of
-each sprint and approved one by one; Jira keeps the Turkish text, the GitHub issue is its English
-translation. When a ticket closes, `docs/ai-notes.tr.md` gets a few lines: where the assistant helped,
-and where it was corrected. It is kept in Turkish only, locally.
+Planlamanın tek yeri Jira'daki `ZEY` projesidir. Bir bilette çalışmaya başlarken GitHub issue'su
+açılır ve başlığında biletin anahtarı geçer (`ZEY-12: …`). Branch adları ve commit mesajları da
+anahtarı taşır. Bilet metinleri `.github/ISSUE_TEMPLATE/ticket.md` biçimini izler. Her sprint başında
+birlikte yazılır ve tek tek onaylanır; Jira'daki metin GitHub issue'suna aynen taşınır. Yeni bir
+bilet açılınca `docs/plan.md`'ye bir satır eklenir; durum ve tahmin yalnızca Jira'da durur. Bir bilet
+kapanırken `docs/ai-notes.tr.md`'ye birkaç satır eklenir: asistanın nerede yardım ettiği ve nerede
+düzeltildiği. Bu dosya yalnızca yerelde tutulur.
 
-## Commits
+## Dil
 
-Commits follow the stages of the work, not one commit per ticket:
+- **Türkçe:** README dışındaki bütün dokümanlar, bilet metinleri, GitHub issue'ları ve pull
+  request'ler, arayüz metinleri. Teknik terimler İngilizce kalabilir (endpoint, deploy, commit).
+  İngilizce kopya tutulmaz.
+- **İngilizce:** `README.md`, kod, kod yorumları, dosya ve test adları, `contracts/openapi.yaml`,
+  commit mesajları.
 
-1. **Spec / design:** each spec comes in its own commit, never mixed with tests or code. A large
-   spec may be split into commits by section.
-2. **Tests:** one commit per test case, or one for the whole suite.
-3. **Code:** the code that makes a failing test (or tests) pass comes in its own commit. If one
-   piece of code makes several tests pass together, one commit is enough.
-4. **Refactor:** with the tests green, a change that keeps the behaviour the same comes in its own
-   commit.
-5. **Docs:** one commit.
+## Commit'ler
 
-The cycle can repeat: a missed test gets its own commit, then the code that makes it pass.
-Never split something indivisible across commits; a coarser commit (a whole suite) is fine.
+Commit'ler işin aşamalarını izler, bilet başına tek commit değil:
 
-## Repo shape
+1. **Spec / tasarım:** her spec kendi commit'inde gelir, test ya da kodla karışmaz. Büyük bir
+   spec'in bölümleri ayrı commit'ler olabilir.
+2. **Testler:** spec'in bütün testleri tek commit'te, koddan önce.
+3. **Kod:** başarısız testi (ya da testleri) geçiren kod kendi commit'inde gelir. Bir kod parçası
+   birden fazla testi birlikte geçiriyorsa tek commit yeterli.
+4. **Refactor:** testler yeşilken davranışı değiştirmeyen düzenleme kendi commit'inde gelir.
+5. **Doküman:** bir commit.
+
+Döngü tekrar edebilir: unutulan bir test kendi commit'ini alır, ardından onu geçiren kod.
+Bölünemeyen bir şey birden fazla commit'e bölünmez.
+
+## Repo yapısı
 
 ```
-frontend/           Next.js site (see frontend/CLAUDE.md)
-backend/            Spring Boot service (see backend/CLAUDE.md)
-contracts/          OpenAPI contract shared by both sides, one file for every endpoint
-docs/features/      one folder per feature, with its spec; _template.md to start from
-docs/plan.md        the MVP plan
-decisions/          architecture decision records (ADR); _template.md to start from
-.github/            issue templates (ticket, bug report)
+frontend/           Next.js sitesi (bkz. frontend/CLAUDE.md)
+backend/            Spring Boot servisi (bkz. backend/CLAUDE.md)
+contracts/          iki tarafın paylaştığı OpenAPI kontratı, tüm endpoint'ler tek dosyada
+docs/features/      her özellik için bir klasör ve içinde spec'i; başlangıç için _template.md
+docs/plan.md        projenin haritası: feature'lar ve biletleri
+decisions/          mimari karar kayıtları (ADR); başlangıç için _template.md
+.github/            issue şablonları (bilet, hata raporu)
 ```
-
-Turkish copies of the docs (`*.tr.md`) are kept locally and ignored by git.

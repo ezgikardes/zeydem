@@ -105,21 +105,19 @@ Neon are used only for the live site.
 
 ## Where AI was used
 
-The whole project was built with an AI coding assistant (Claude Code). The working rules it
-follows are in [`CLAUDE.md`](CLAUDE.md): spec and contract first, then a failing test, then the
-smallest code that passes it. Each decision was offered as options with a recommendation; the
+The project was built with an AI coding assistant (Claude Code). The working rules it follows are in
+[`CLAUDE.md`](CLAUDE.md): spec and contract first, then all the tests of that spec, failing, then the
+smallest code that passes them. Each decision was offered as options with a recommendation; the
 choice stayed with me.
 
 **Most help:** setting up and choosing the tools I had not used before: where the database lives
 (PostgreSQL locally, Neon live), how the backend and frontend are deployed (Render, Vercel), and
 how CI checks every pull request.
 
-**Where I corrected it, and the rule that came out of it:**
-
-- It sometimes wrote short but tangled code. I asked for plainer code instead, and the rule
-  became: if a block needs more than a sentence to explain, it is the wrong solution here.
-- It sometimes wrote all the tests and all the code of a spec in one go. To review each step,
-  the rule became: one failing test, then the code that makes it pass, each in its own commit.
+**Where I said no:** the AI first split the work by technical layer. I had it rebuilt around what a
+person can do in the shop, so every ticket now ends in one outcome that can be tried. I also did
+not accept tests just because they passed: I asked what each one checked, had the incomplete ones
+finished and the unnecessary ones removed.
 
 ## Where the decisions live
 
@@ -130,7 +128,9 @@ how CI checks every pull request.
   [product detail](docs/features/product-detail/spec.md), [cart](docs/features/cart/spec.md),
   [checkout](docs/features/checkout/spec.md)
 - The API contract between frontend and backend: [`contracts/openapi.yaml`](contracts/openapi.yaml)
-- The MVP plan: [`docs/plan.md`](docs/plan.md); the live plan is in Jira project `ZEY`
+- The plan: [`docs/plan.md`](docs/plan.md); status and sprints are in Jira project `ZEY`
+
+The README is in English; the other documents are in Turkish.
 
 ## More
 

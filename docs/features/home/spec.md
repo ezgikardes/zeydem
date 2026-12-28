@@ -1,152 +1,145 @@
-# ZEY-35: The links on the home page go where they say, and every page shows the logo
+# ZEY-35: Ana sayfadaki bağlantılar söyledikleri yere gider, her sayfada logo görünür
 
 Jira: ZEY-35 · GitHub: #48
 
-The home page (`/`) is the earlier landing page. Its header and hero links point at sections that
-do not exist (`#satinal`, `#hakkimizda`, `#iletisim`), so a visitor cannot reach the shop from it.
-This ticket points each link at a real place. The shop pages (`/urunler`, `/sepet`, `/odeme`,
-`/siparis`) show the name as plain text in `SiteHeader`; they get the home page's logo
-(`src/assets/logos/zeydem-logo.png`), so every page carries the same mark. The new home page
-itself is ZEY-34.
+Ana sayfa (`/`) eski tanıtım sayfası. Header ve hero'daki bağlantılar olmayan bölümlere gidiyor
+(`#satinal`, `#hakkimizda`, `#iletisim`); ziyaretçi buradan mağazaya ulaşamıyor. Bu bilet her
+bağlantıyı gerçek bir yere bağlar. Mağaza sayfaları (`/urunler`, `/sepet`, `/odeme`, `/siparis`)
+`SiteHeader`'da adı düz yazı olarak gösteriyor; ana sayfanın logosunu
+(`src/assets/logos/zeydem-logo.png`) alırlar, böylece her sayfada aynı işaret olur. Yeni ana
+sayfanın kendisi ZEY-34.
 
-## Interface
+## Arayüz
 
-`Header` and `Hero` (`frontend/src/components/`) take no props. Their links:
+`Header` ve `Hero` (`frontend/src/components/`) prop almaz. Bağlantıları:
 
-| Link | Where | Goes to |
+| Bağlantı | Yer | Gittiği yer |
 |---|---|---|
 | Logo | Header | `/` |
 | Zeytinyağı | Header | `/urunler` |
-| Hakkımızda | Header | `#features`, the "Neden Zeydem" section on the same page |
-| İletişim | Header | removed: the page has no contact section yet |
+| Hakkımızda | Header | `#features`, aynı sayfadaki "Neden Zeydem" bölümü |
+| İletişim | Header | kaldırıldı: sayfada henüz iletişim bölümü yok |
 | Satın al | Header | `/urunler` |
 | Hemen al | Hero | `/urunler` |
 | Daha fazla bilgi | Hero | `#features` |
 
-`SiteHeader`: the text "Zeydem" becomes the logo image (`alt="Zeydem"`), still a link to `/`.
+`SiteHeader`: "Zeydem" yazısı logo görseline döner (`alt="Zeydem"`), yine `/`'a bağlanır.
 
-Links to another page use Next.js `Link`, so the cart in memory is kept; links inside the page
-stay plain anchors.
+Başka sayfaya giden bağlantılar Next.js `Link` kullanır, bellekteki sepet korunur; sayfa içi
+bağlantılar düz `a` kalır.
 
-## Invariants
+## Değişmezler
 
-- The home page looks the same; only where the links go changes.
-- No link on the header or the hero points at an anchor that is not on the page.
+- Ana sayfa aynı görünür; yalnızca bağlantıların gittiği yer değişir.
+- Header ve hero'da sayfada olmayan bir bölüme giden bağlantı kalmaz.
 
-## Checks
+## Kontroller
 
-- **Given** the home page **When** it renders **Then** "Satın al", "Hemen al" and "Zeytinyağı"
-  link to `/urunler`, "Hakkımızda" and "Daha fazla bilgi" to `#features`, the logo to `/`.
-- **Given** the home page **When** it renders **Then** there is no "İletişim" link.
-- **Given** a shop page **When** `SiteHeader` renders **Then** the link to `/` is the logo image
-  named "Zeydem".
+- Ana sayfa açılınca → "Satın al", "Hemen al" ve "Zeytinyağı" `/urunler`'e, "Hakkımızda" ve
+  "Daha fazla bilgi" `#features`'a, logo `/`'a gider.
+- Ana sayfa açılınca → "İletişim" bağlantısı yoktur.
+- Bir mağaza sayfasında `SiteHeader` çizilince → `/`'a giden bağlantı "Zeydem" adlı logo görselidir.
 
-The testimonials gallery's photos grow to 110% in 0.5 s under the pointer, as on the first Zeydem
-site; the operating system's "reduce motion" setting turns it off (`index.css`).
+Yorumlar galerisindeki fotoğraflar, ilk Zeydem sitesindeki gibi, imlecin altında 0,5 sn'de %110'a
+büyür; işletim sistemindeki "hareketi azalt" ayarı bunu kapatır (`index.css`).
 
-A product card lifts 12 px and casts the page's shadow (`--shadow`) under the pointer, as on the
-first site (`ProductCard`, so on `/urunler` too).
+Ürün kartı imlecin altında 12 px yükselir ve sayfanın gölgesini (`--shadow`) düşürür, ilk sitedeki
+gibi (`ProductCard`, yani `/urunler`'de de).
 
-The product cards use `auto-fit` columns (`ProductGrid`, also on `/urunler`): with fewer products
-than columns, the row fills the width instead of leaving an empty column on the right.
+Ürün kartları `auto-fit` sütun kullanır (`ProductGrid`, `/urunler`'de de): ürün sütundan azsa
+sağda boş sütun kalmaz, satır genişliği doldurur.
 
-## Must still work
+## Hâlâ çalışmalı
 
-- `SiteHeader` keeps its menu (Ürünler, Sepet with the count); only the name becomes the logo.
-- `npm test`, `npm run lint`; by hand on the Vercel preview: each link from `/`.
+- `SiteHeader` menüsü (Ürünler, sayılı Sepet) kalır; yalnızca ad logoya döner.
+- `npm test`, `npm run lint`; Vercel önizlemesinde elle: `/`'tan her bağlantı.
 
-## Out of scope
+## Kapsam dışı
 
-The new home page and its sections (ZEY-34); a contact section; the links in the home page's
-other sections.
+Yeni ana sayfa ve bölümleri (ZEY-34); iletişim bölümü; ana sayfanın diğer bölümlerindeki
+bağlantılar.
 
 ---
 
-# ZEY-34: The home page is about the whole farm, and olive oil has its own page
+# ZEY-34: Ana sayfa bütün çiftliği anlatır, zeytinyağının kendi sayfası olur
 
-Jira: ZEY-34 · GitHub: #50 · Sketch: `docs/features/design/sketches/01-home.png`
+Jira: ZEY-34 · GitHub: #50 · Çizim: `docs/features/design/sketches/01-home.png`
 
-The home page speaks only of olive oil, while the farm sells almonds too. Its sections move,
-unchanged, to the pages they belong to; the home page shows the products; every page has the same
-header. A first step: the farm's own hero, product categories and the almond page's content come
-after the deadline.
+Ana sayfa yalnızca zeytinyağını anlatıyor, oysa çiftlik badem de satıyor. Bölümler değişmeden ait
+oldukları sayfalara taşınır; ana sayfa ürünleri gösterir; her sayfada aynı header olur. İlk adım:
+çiftliğin kendi hero'su, ürün kategorileri ve badem sayfasının içeriği teslimden sonra.
 
-## Decisions
+## Kararlar
 
-- **Sections move, they are not rewritten.** "Neden Zeydem natürel sızma zeytinyağı?"
-  (`Features`) and "İyi zeytinyağı neden önemli?" (`Tips`) move to `/zeytinyagi` as they are.
-- **The hero keeps its picture and layout**; its title changes to "Doğal Zeytinyağı ve
-  Badem. Doğrudan Çiftliğimizden." and its first sentence to "Soğuk sıkım natürel sızma zeytinyağı
-  ve çiğ badem.", so the text names both products. A new farm hero (the sketch's) is later.
-- **The home page shows the same cards as `/urunler`** (`ProductGrid`): a card opens the product's
-  page, where "Sepete ekle" is. No "Sepete ekle" on the cards yet.
-- **No category in the data.** `/zeytinyagi` holds information and a button to `/urunler`;
-  `/badem` is a placeholder. Filtering products by kind needs a `category` field: later.
-- **One header everywhere: `SiteHeader`**, with Ürünler, Zeytinyağı, Badem and the cart. The home
-  page's own `Header.jsx` is deleted.
-- **The home page joins the `(magaza)` group** (`app/(magaza)/page.tsx`), so the group's layout
-  gives every page the header, the fonts and the design tokens. The home sections' colours may
-  shift to the tokens' values; checked on screen.
+- **Bölümler taşınır, yeniden yazılmaz.** "Neden Zeydem natürel sızma zeytinyağı?" (`Features`) ve
+  "İyi zeytinyağı neden önemli?" (`Tips`) olduğu gibi `/zeytinyagi`'ye gider.
+- **Hero görselini ve düzenini korur**; başlığı "Doğal Zeytinyağı ve Badem. Doğrudan
+  Çiftliğimizden.", ilk cümlesi "Soğuk sıkım natürel sızma zeytinyağı ve çiğ badem." olur; metin
+  iki ürünü de anar. Yeni çiftlik hero'su (çizimdeki) sonra.
+- **Ana sayfa `/urunler`'deki kartların aynısını gösterir** (`ProductGrid`): kart ürün sayfasını
+  açar, "Sepete ekle" orada. Kartlarda henüz "Sepete ekle" yok.
+- **Veride kategori yok.** `/zeytinyagi` bilgi ve `/urunler`'e bir düğme taşır; `/badem` yer tutucu.
+  Ürünleri türe göre ayırmak `category` alanı ister: sonra.
+- **Her yerde tek header: `SiteHeader`**; Ürünler, Zeytinyağı, Badem ve sepet. Ana sayfanın kendi
+  `Header.jsx`'i silinir.
+- **Ana sayfa `(magaza)` grubuna girer** (`app/(magaza)/page.tsx`); grubun düzeni her sayfaya
+  header'ı, fontları ve tasarım token'larını verir. Bölümlerin renkleri token değerlerine kayabilir;
+  ekranda kontrol edilir.
 
-Approaches considered for the header: keeping two headers (nothing changes on screen, but the home
-page shows no cart while it shows products), or adding `SiteHeader` by hand to the home page
-outside the group (its colours stay, but the wrapping repeats on three pages). The group was chosen
-so the whole site opens through one layout.
+Header için düşünülen yollar: iki header'ı korumak (ekranda hiçbir şey değişmez, ama ana sayfa ürün
+gösterirken sepet göstermez) ya da `SiteHeader`'ı ana sayfaya grubun dışında elle eklemek (renkler
+kalır, ama sarmalama üç sayfada tekrarlanır). Bütün site tek düzenle açılsın diye grup seçildi.
 
-## Interface
+## Arayüz
 
-| Address | Content |
+| Adres | İçerik |
 |---|---|
-| `/` | `Hero` (new title), the products (`ProductGrid`), `Testimonials` |
-| `/zeytinyagi` | `Features`, `Tips`, then "Zeytinyağlarımızı gör" → `/urunler` |
-| `/badem` | Title "Badem", "Çiğ bademimiz yakında burada; şimdilik tüm ürünlerimize göz atabilirsiniz.", "Ürünleri gör" → `/urunler` |
+| `/` | `Hero` (yeni başlık), ürünler (`ProductGrid`), `Testimonials` |
+| `/zeytinyagi` | `Features`, `Tips`, sonra "Zeytinyağlarımızı gör" → `/urunler` |
+| `/badem` | Başlık "Badem", "Çiğ bademimiz yakında burada; şimdilik tüm ürünlerimize göz atabilirsiniz.", "Ürünleri gör" → `/urunler` |
 
 - `SiteHeader`: logo → `/`, Ürünler → `/urunler`, Zeytinyağı → `/zeytinyagi`, Badem → `/badem`,
-  Sepet (count) → `/sepet`.
+  Sepet (sayı) → `/sepet`.
 - `Hero`: "Hemen al" → `/urunler`, "Daha fazla bilgi" → `/zeytinyagi`.
-- The home page reads `GET /products` on the server on every visit, as `/urunler` does, and passes
-  the list to the products section as props.
+- Ana sayfa her ziyarette sunucuda `GET /products` okur (`/urunler` gibi) ve listeyi ürünler
+  bölümüne prop olarak verir.
 
-## Failure modes
+## Hata durumları
 
-- **The backend does not answer or fails** (asleep past the time limit, 500): only the products
-  section shows "Ürünler şu an yüklenemedi." with a link to `/urunler`; the hero and the
-  testimonials still show. (Assistant's call: the whole home page should not become an error page
-  because of one section.)
-- **The backend is asleep:** the home page waits up to the time limit (`BACKEND_TIMEOUT_MS`), like
-  `/urunler`. Opening the site once before a demo wakes it.
+- **Backend cevap vermez ya da hata verir** (süre sınırını aşan uyku, 500): yalnızca ürünler bölümü
+  "Ürünler şu an yüklenemedi." der ve `/urunler`'e bağlantı verir; hero ve yorumlar görünür.
+  (Asistanın kararı: tek bir bölüm yüzünden bütün ana sayfa hata sayfasına dönmesin.)
+- **Backend uyuyor:** ana sayfa süre sınırına kadar bekler (`BACKEND_TIMEOUT_MS`), `/urunler` gibi.
+  Sunumdan önce siteyi bir kez açmak onu uyandırır.
 
-## Checks
+## Kontroller
 
-- **Given** the backend answers three products **When** `/` renders **Then** the hero title is
-  the new one, three product cards link to their pages, and the testimonials section is there.
-- **Given** the backend fails **When** `/` renders **Then** the products section says "Ürünler şu
-  an yüklenemedi." and the hero is still there.
-- **Given** `/zeytinyagi` **Then** it shows both olive oil sections and a link "Zeytinyağlarımızı
-  gör" to `/urunler`.
-- **Given** `/badem` **Then** it shows the placeholder sentence and a link "Ürünleri gör" to
-  `/urunler`.
-- **Given** any page **Then** the header links to Ürünler, Zeytinyağı, Badem and the cart.
-- **Given** the hero **Then** "Daha fazla bilgi" links to `/zeytinyagi`.
+- Backend üç ürün dönünce `/` çizilince → hero başlığı yeni, üç ürün kartı kendi sayfasına bağlı,
+  yorumlar bölümü var.
+- Backend hata verince `/` çizilince → ürünler bölümü "Ürünler şu an yüklenemedi." der, hero durur.
+- `/zeytinyagi` açılınca → iki zeytinyağı bölümü ve `/urunler`'e giden "Zeytinyağlarımızı gör".
+- `/badem` açılınca → yer tutucu cümle ve `/urunler`'e giden "Ürünleri gör".
+- Herhangi bir sayfada → header Ürünler, Zeytinyağı, Badem ve sepete bağlanır.
+- Hero'da → "Daha fazla bilgi" `/zeytinyagi`'ye bağlanır.
 
-The hero's own text is not tested word for word: a copy of the text in a test catches no real
-fault. The home page test checks that the hero's title is there.
+Hero'nun metni kelime kelime test edilmez: metnin testteki bir kopyası gerçek bir hatayı yakalamaz.
+Ana sayfa testi hero başlığının göründüğüne bakar.
 
-The testimonials gallery's photos grow to 110% in 0.5 s under the pointer, as on the first Zeydem
-site; the operating system's "reduce motion" setting turns it off (`index.css`).
+Yorumlar galerisindeki fotoğraflar, ilk Zeydem sitesindeki gibi, imlecin altında 0,5 sn'de %110'a
+büyür; işletim sistemindeki "hareketi azalt" ayarı bunu kapatır (`index.css`).
 
-A product card lifts 12 px and casts the page's shadow (`--shadow`) under the pointer, as on the
-first site (`ProductCard`, so on `/urunler` too).
+Ürün kartı imlecin altında 12 px yükselir ve sayfanın gölgesini (`--shadow`) düşürür, ilk sitedeki
+gibi (`ProductCard`, yani `/urunler`'de de).
 
-The product cards use `auto-fit` columns (`ProductGrid`, also on `/urunler`): with fewer products
-than columns, the row fills the width instead of leaving an empty column on the right.
+Ürün kartları `auto-fit` sütun kullanır (`ProductGrid`, `/urunler`'de de): ürün sütundan azsa
+sağda boş sütun kalmaz, satır genişliği doldurur.
 
-## Must still work
+## Hâlâ çalışmalı
 
-- The shop pages (`/urunler`, product pages, `/sepet`, `/odeme`, `/siparis`) and the cart count.
-- The sections look as before, apart from token colours; checked by hand on the Vercel preview.
+- Mağaza sayfaları (`/urunler`, ürün sayfaları, `/sepet`, `/odeme`, `/siparis`) ve sepet sayısı.
+- Bölümler token renkleri dışında eskisi gibi görünür; Vercel önizlemesinde elle kontrol.
 
-## Out of scope
+## Kapsam dışı
 
-A new farm hero; a `category` field and product filtering; "Sepete ekle" on the cards; the almond
-page's content; a footer with contact details (ZEY-36).
+Yeni çiftlik hero'su; `category` alanı ve ürün filtresi; kartlarda "Sepete ekle"; badem sayfasının
+içeriği; iletişim bilgili footer (ZEY-36).
