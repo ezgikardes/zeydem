@@ -31,6 +31,9 @@ next-env.d.ts
 
 # Notes on where the AI assistant helped, kept local
 docs/ai-notes.tr.md
+
+# Personal preferences for the AI assistant, kept local
+CLAUDE.local.md
 .vercel
 .env*
 

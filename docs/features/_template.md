@@ -25,12 +25,12 @@ Ne girer, ne döner: backend için endpoint biçimi, bileşen için prop'lar.
 ## Akış (yalnızca bir şey bekleniyorsa)
 
 Ekran, sonucu gösterdiğini değiştiren bir cevabı bekliyorsa: durumlar, başarılı ve başarısız dallar
-sequence diyagramı olarak.
+yukarıdan aşağı bir akış şeması olarak.
 
 ## Kontroller
 
-- **Verilen** … **Ne zaman** … **O zaman** …  (başarılı yol)
-- **Verilen** … **Ne zaman** … **O zaman** …  (bir şey ters giderse)
+- … -ken … -ince → …  (başarılı yol)
+- … -ken … -ince → …  (bir şey ters giderse)
 
 ## Çalışmaya devam etmesi gerekenler
 
