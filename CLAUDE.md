@@ -26,6 +26,15 @@ Next.js sitesi için `frontend/CLAUDE.md`, Spring Boot servisi için `backend/CL
   muhtemelen bu proje için yanlış çözümdür.
 - **Dokümanlarda kişi ismi yok.** CLAUDE.md, spec'ler ve kararlar kuralı ya da gerekçeyi yazar,
   kimin önerdiğini değil.
+- **Kod yorumu en fazla bir satır.** Yalnızca koddan görünmeyen bir nedeni yazar; kodun ne yaptığını
+  tekrar etmez, satır aralarına girmez. Uzun açıklama spec'e ya da karar kaydına gider.
+- **Önce boş iskelet.** Test yeni bir dosya gerektiriyorsa adı ve şekli doğru, içi boş bir iskelet
+  testlerle aynı commit'e girer. Test "dosya yok" diye değil, davranış eksik diye kırmızı olur.
+- **Adım adım çalışırken testleri kullanıcı çalıştırır** (karar 010, B). Asistan komutu ve çıktıda
+  nereye bakılacağını yazar, sonucu bekler.
+- **Akış şemaları yukarıdan aşağı çizilir** (Mermaid `flowchart TD`); her kutunun başında nerede
+  çalıştığı yazar: Tarayıcı, Next.js sunucusu, Backend.
+- **Spec kontrolleri tek doğal cümledir:** "Sepet boşken bir ürün eklenince → sepette tek satır olur."
 - **Kalıcı kurallar bu dosyada durur.** Asistan ayrı bir hafıza tutmaz; kalıcı olması gereken bir
   kuralı önce sorar, onaylanınca buraya yazar.
 
@@ -44,10 +53,10 @@ Next.js sitesi için `frontend/CLAUDE.md`, Spring Boot servisi için `backend/CL
 
 Planlamanın tek yeri Jira'daki `ZEY` projesidir. Bir bilette çalışmaya başlarken GitHub issue'su
 açılır ve başlığında biletin anahtarı geçer (`ZEY-12: …`). Branch adları ve commit mesajları da
-anahtarı taşır. Bilet metinleri `.github/ISSUE_TEMPLATE/ticket.md` biçimini izler. Her sprint başında
-birlikte yazılır ve tek tek onaylanır; Jira'daki metin GitHub issue'suna aynen taşınır. Yeni bir
-bilet açılınca `docs/plan.md`'ye bir satır eklenir; durum ve tahmin yalnızca Jira'da durur. Bir bilet
-kapanırken `docs/ai-notes.tr.md`'ye birkaç satır eklenir: asistanın nerede yardım ettiği ve nerede
+anahtarı taşır. Bilet metinleri `.github/ISSUE_TEMPLATE/ticket.md` biçimini izler. Her sprint
+başında birlikte yazılır; Jira'daki metin GitHub issue'suna aynen taşınır. Yeni bir bilet açılınca
+`docs/plan.md`'ye bir satır eklenir; durum ve tahmin yalnızca Jira'da durur. Bir bilet kapanırken
+`docs/ai-notes.tr.md`'ye birkaç satır eklenir: asistanın nerede yardım ettiği ve nerede
 düzeltildiği. Bu dosya yalnızca yerelde tutulur.
 
 ## Dil
@@ -59,6 +68,10 @@ düzeltildiği. Bu dosya yalnızca yerelde tutulur.
   commit mesajları.
 
 ## Commit'ler
+
+Commit ve push'tan önce değişen dosyalar gösterilir ve sorulur. Tek istisna, asistanın kendi
+ilerlediği biletlerde feature branch'e atılan commit'lerdir (karar 010, A). Commit mesajlarında ve
+pull request'lerde Claude imzası olmaz.
 
 Commit'ler işin aşamalarını izler, bilet başına tek commit değil:
 
