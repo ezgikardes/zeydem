@@ -3,11 +3,11 @@
 name: LLM review
 
 # Once when a pull request opens or leaves draft, not on every push. A pull request that only
-# changes Markdown is skipped. By hand: Actions, LLM review, Run workflow, with the number.
+# changes documents is skipped. By hand: Actions, LLM review, Run workflow, with the number.
 on:
   pull_request:
     types: [opened, ready_for_review]
-    paths-ignore: ['**/*.md']
+    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
     inputs:
       pr:
@@ -60,7 +60,8 @@ jobs:
       - run: |
           files=$(jq '.summary.files_reviewed // 0' "$RUNNER_TEMP"/ocr-review.*/ocr-result.json)
           echo "Files reviewed: $files"
-          if [ "$files" -eq 0 ]; then
+          # "Not above zero" also stops an empty or broken result, which "equals zero" let through
+          if ! [ "$files" -gt 0 ]; then
             echo "::error::No file was reviewed. Tests and documents are skipped; otherwise the review failed."
             exit 1
           fi
