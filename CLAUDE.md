@@ -34,7 +34,8 @@ Next.js sitesi için `frontend/CLAUDE.md`, Spring Boot servisi için `backend/CL
   nereye bakılacağını yazar, sonucu bekler.
 - **Akış şemaları yukarıdan aşağı çizilir** (Mermaid `flowchart TD`); her kutunun başında nerede
   çalıştığı yazar: Tarayıcı, Next.js sunucusu, Backend.
-- **Spec kontrolleri tek doğal cümledir:** "Sepet boşken bir ürün eklenince → sepette tek satır olur."
+- **Spec kontrolleri numaralı tablodur:** `# | Durum | Ne yapılır | Ne beklenir`. Bir satır bir test;
+  numara testin adına girer. Elle bakılanlar `# | Yap | Gör` tablosundadır.
 - **Kalıcı kurallar bu dosyada durur.** Asistan ayrı bir hafıza tutmaz; kalıcı olması gereken bir
   kuralı önce sorar, onaylanınca buraya yazar.
 

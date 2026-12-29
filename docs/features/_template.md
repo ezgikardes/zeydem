@@ -29,8 +29,18 @@ yukarıdan aşağı bir akış şeması olarak.
 
 ## Kontroller
 
-- … -ken … -ince → …  (başarılı yol)
-- … -ken … -ince → …  (bir şey ters giderse)
+Bir satır bir test. Numara testin adına girer; böylece spec ile test dosyası yan yana okunur.
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F1 | … | … | … (başarılı yol) |
+| F2 | … | … | … (bir şey ters giderse) |
+
+**Elle:**
+
+| # | Yap | Gör |
+|---|---|---|
+| L1 | … | … |
 
 ## Çalışmaya devam etmesi gerekenler
 
