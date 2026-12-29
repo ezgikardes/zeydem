@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', '.next', 'next-env.d.ts', 'playwright-report', 'test-results']),
+  globalIgnores(['dist', '.next', '.next-e2e', 'next-env.d.ts', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
