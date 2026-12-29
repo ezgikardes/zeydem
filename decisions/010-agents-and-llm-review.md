@@ -40,10 +40,13 @@ Kullanıcı bilet başında seçer. İkisinde de önce spec onaylanır.
 | | A · kendi ilerler | B · adım adım |
 |---|---|---|
 | Ne için | tanıdık işler | ödeme, giriş, kişisel veri, yeni bir kavram |
-| Testler ve kod | `test-writer`, `implementer` | ana asistan; testler birlikte, kod adım adım |
+| Testler ve kod | `test-writer`, `implementer` | aynı agent'lar; testler birlikte, kod her seferinde tek test grubu |
 | Testlerin spec'e uyumu | koddan önce `verifier` | kullanıcı hepsini kırmızı görür, spec'le karşılaştırır |
 | Feature branch'te commit | sormadan, bilinen aşamalarla | her biri onaylanır |
 | Sonda `verifier` ve `reviewer` | var | var |
+
+B'de kodu agent yazar ama kullanıcı her test grubunda durur, sorar ve onaylar. Bunun için agent seçimlerinin
+nedenini de yazar, ana asistan kodu okumadan kullanıcıya göstermez.
 
 **A durur ve sorar:** spec kendisiyle çelişiyorsa veya kullanıcının göreceği bir şeyi söylemiyorsa;
 bir test yanlış görünüyorsa; kontrat değişmeliyse; spec'te yazmayan bir bağımlılık gerekiyorsa; aynı
@@ -155,6 +158,7 @@ yani PR başına kabaca 10 sent.
 - Mistral 5 Flash hâlâ public preview: adı, fiyatı veya davranışı değişebilir.
 - Yanlış alarmları ayıklamak zaman alır.
 - A'da kullanıcı kodu ilk kez PR'da görür.
+- Kodu yazan ile anlatan farklıdır: agent'ın yazmadığı bir neden kaybolur.
 
 **Bilerek dışarıda:** CI'dan otomatik düzeltme, her push'ta inceleme, CI'da ekran testleri (ZEY-39
 karar verir), bu dördünün dışında agent.
