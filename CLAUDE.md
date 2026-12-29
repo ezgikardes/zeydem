@@ -55,7 +55,7 @@ Planlamanın tek yeri Jira'daki `ZEY` projesidir. Bir bilette çalışmaya başl
 açılır ve başlığında biletin anahtarı geçer (`ZEY-12: …`). Branch adları ve commit mesajları da
 anahtarı taşır. Bilet metinleri `.github/ISSUE_TEMPLATE/ticket.md` biçimini izler. Her sprint
 başında birlikte yazılır; Jira'daki metin GitHub issue'suna aynen taşınır. Yeni bir bilet açılınca
-`docs/plan.md`'ye bir satır eklenir; durum ve tahmin yalnızca Jira'da durur. Bir bilet kapanırken
+`docs/plan.md`'ye bir satır eklenir; durum yalnızca Jira'da durur. Bir bilet kapanırken
 `docs/ai-notes.tr.md`'ye birkaç satır eklenir: asistanın nerede yardım ettiği ve nerede
 düzeltildiği. Bu dosya yalnızca yerelde tutulur.
 
