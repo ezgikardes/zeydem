@@ -41,14 +41,20 @@ flowchart TD
   V2 -->|PASS| R["reviewer: değişikliğin tamamı, bir kez"]
   R -->|Düzeltilmeli| D
   R -->|"bulgu yok ya da düzeltmeler PASS aldı"| P["Ana asistan: PR'ı açar, önerileri PR metnine yazar"]
-  P --> C["GitHub: CI işleri"]
-  C --> M["Kullanıcı: dener ve merge eder"]
+  P --> C["GitHub: CI işleri ve Mistral incelemesi"]
+  C --> F["Ana asistan: Mistral'ın her bulgusunu kodda kontrol eder, özet verir"]
+  F -->|gerçek hata| D
+  F --> M["Kullanıcı: dener ve merge eder"]
 ```
 
 - `reviewer` PR başına bir kez çalışır. Bulguları düzeltildikten sonra yalnızca `verifier` yeniden
   çalışır.
 - Yalnızca doküman değiştiren PR iki incelemeyi de atlar.
-- CI'daki Mistral incelemesi henüz kurulmadı; kurulunca "GitHub" adımına eklenir.
+- Mistral, PR açılınca ya da taslaktan çıkınca bir kez okur ve satırlara yorum yazar; merge'i engellemez.
+  Yeniden çalıştırmak için: GitHub'da Actions → LLM review → Run workflow, PR numarasıyla.
+- Mistral test dosyalarını ve dokümanları okumaz. Yalnızca test değiştiren bir PR'da iş "hiç dosya
+  incelenmedi" diye kırmızı olur; bu beklenen bir durumdur.
+- Mistral'ın bulgusu doğrulanmadan kod değişmez. Hangi bulguya ne yapılacağı karar 010'dadır.
 
 ## Agent'a verilen görev
 

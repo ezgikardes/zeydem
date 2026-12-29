@@ -117,13 +117,18 @@ Zevk meseleleri yazılmaz. Emin olunmayan bulgu "Öneri" olur, "Düzeltilmeli" o
   kullanılmaz. Yükseltmek ayrı bir değişikliktir. Token ve süre için üst sınır konur.
 - **Güvenlik:** anahtar GitHub'da `MISTRAL_API_KEY` secret'ıdır; bu projeye ayrı bir anahtardır ve
   kullanıcı girer. İş yalnızca kodu okuyabilir ve PR yorumu yazabilir. OCR'ın örneğindeki
-  `pull_request_target` yerine `pull_request` kullanılır; fork'tan gelen PR'lar atlanır.
+  `pull_request_target` yerine `pull_request` kullanılır; fork'tan gelen PR'lar atlanır
+  (kullanıcının elle başlattığı çalışma hariç; orada da PR'ın kodu çalıştırılmaz, yalnızca okunur).
 
 **Güvenmeden önce denenir.** Altı hazır değişiklik gönderilir: istekten alınan fiyat, açık bir admin
 adresi, log'da telefon numarası, doğrulanmadan ödendi sayılan sipariş, fiyatta `parseFloat` ve bir
 temiz değişiklik. Beş hatadan en az dördünü bulur ve temiz olana "Düzeltilmeli" demezse açılır. Olmazsa
 kurallar bir kez iyileştirilir, sonra `mistral-large-4-0` denenir, o da yetmezse araç yeniden
 düşünülür.
+
+**Denemenin sonucu (29 Aralık 2026, OCR 1.15.0, `mistral-5-flash`):** beş hatanın beşi bulundu, temiz
+değişikliğe yorum gelmedi. Altı inceleme toplam yaklaşık 394 bin token girdi, 14 bin çıktı, yani 9 sent.
+Her değişiklik bir kez denendi; hatalar küçüktü ve kurallarda yazan türdendi.
 
 ### İş sırası
 

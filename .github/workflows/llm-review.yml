@@ -1,0 +1,67 @@
+# An LLM from another vendor reads each pull request once and comments on it (decision 010).
+# It never blocks a merge: this job is not a required check.
+name: LLM review
+
+# Once when a pull request opens or leaves draft, not on every push. A pull request that only
+# changes documents is skipped. By hand: Actions, LLM review, Run workflow, with the number.
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+# Read the code, write comments; nothing else.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    # Drafts wait; pull requests from forks get no secrets, so they are skipped.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A run by hand has no pull request in its event, so look up its branches.
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr || github.event.pull_request.number }}
+        run: |
+          gh pr view "$PR" --json number,baseRefName,headRefOid \
+            --jq '"number=\(.number)\nbase=\(.baseRefName)\nhead=\(.headRefOid)"' >> "$GITHUB_OUTPUT"
+
+      # Pinned to v1.15.0, both the action and the tool; an upgrade is its own change.
+      - uses: alibaba/open-code-review@b4f617a60f22ba6f158e41b7a3884681cac18ce0
+        with:
+          ocr_version: 1.15.0
+          llm_url: https://api.mistral.ai/v1
+          llm_auth_token: ${{ secrets.MISTRAL_API_KEY }}
+          # The repository variable REVIEW_MODEL changes the model without a commit.
+          llm_model: ${{ vars.REVIEW_MODEL || 'mistral-5-flash' }}
+          llm_use_anthropic: 'false'
+          # The default sends a "thinking" field that is not part of Mistral's API.
+          llm_extra_body: '{}'
+          language: Turkish
+          max_tokens_budget: '1000000'
+          pr_number: ${{ steps.pr.outputs.number }}
+          base_ref: ${{ steps.pr.outputs.base }}
+          head_sha: ${{ steps.pr.outputs.head }}
+
+      # The tool can say "looks good" without reading a file (its issue #2075), so count them.
+      - run: |
+          files=$(jq '.summary.files_reviewed // 0' "$RUNNER_TEMP"/ocr-review.*/ocr-result.json)
+          echo "Files reviewed: $files"
+          # "Not above zero" also stops an empty or broken result, which "equals zero" let through
+          if ! [ "$files" -gt 0 ]; then
+            echo "::error::No file was reviewed. Tests and documents are skipped; otherwise the review failed."
+            exit 1
+          fi

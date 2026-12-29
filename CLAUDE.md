@@ -102,5 +102,5 @@ docs/workflow.md    bir bilet nasıl yürür: agent'lar, iki çalışma şekli, 
 decisions/          mimari karar kayıtları (ADR); başlangıç için _template.md
 .github/            issue şablonları (bilet, hata raporu), CI
 .claude/agents/     dört sub-agent: test-writer, implementer, verifier, reviewer
-.opencodereview/    inceleme kuralları; reviewer okur, CI'daki inceleme de okuyacak
+.opencodereview/    inceleme kuralları; reviewer ve CI'daki Mistral incelemesi okur
 ```
