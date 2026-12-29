@@ -91,7 +91,7 @@ Bir satır bir test. Numara testin adına girer; böylece spec ile test dosyası
 
 | # | Yap | Gör |
 |---|---|---|
-| L1 | `table-layout: fixed`'i geçici olarak sil, `npm run test:e2e` çalıştır | E4 kırmızı |
+| L1 | ZEY-21'in düzeltmesini geçici olarak sil (`table-layout: fixed` ve `.fixedCol` genişliği, ikisi birden), `npm run test:e2e` çalıştır | E4 kırmızı |
 | L2 | PR aç | `e2e` üçüncü kontrol; GitHub'da zorunlu yapıldıktan sonra kırmızıyken merge düğmesi kapalı |
 | L3 | CI'daki raporu indir | her adımın ekran görüntüsü |
 | L4 | merge et, yayının bitmesini bekle | canlı kontrol kendiliğinden başlar |
