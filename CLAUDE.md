@@ -32,6 +32,9 @@ Next.js sitesi için `frontend/CLAUDE.md`, Spring Boot servisi için `backend/CL
   testlerle aynı commit'e girer. Test "dosya yok" diye değil, davranış eksik diye kırmızı olur.
 - **Adım adım çalışırken testleri kullanıcı çalıştırır** (karar 010, B). Asistan komutu ve çıktıda
   nereye bakılacağını yazar, sonucu bekler.
+- **Bilet başında çalışma şekli sorulur** (karar 010): A kendi ilerler, B adım adım. Hangi agent'ın
+  ne zaman çalıştığı ve nerede durulduğu `docs/workflow.md` içinde.
+- **Koda dokunan her PR'dan önce** `verifier`, PASS derse `reviewer` çalışır. Agent'lar commit atmaz.
 - **Akış şemaları yukarıdan aşağı çizilir** (Mermaid `flowchart TD`); her kutunun başında nerede
   çalıştığı yazar: Tarayıcı, Next.js sunucusu, Backend.
 - **Spec kontrolleri numaralı tablodur:** `# | Durum | Ne yapılır | Ne beklenir`. Bir satır bir test;
@@ -95,6 +98,9 @@ backend/            Spring Boot servisi (bkz. backend/CLAUDE.md)
 contracts/          iki tarafın paylaştığı OpenAPI kontratı, tüm endpoint'ler tek dosyada
 docs/features/      her özellik için bir klasör ve içinde spec'i; başlangıç için _template.md
 docs/plan.md        projenin haritası: feature'lar ve biletleri
+docs/workflow.md    bir bilet nasıl yürür: agent'lar, iki çalışma şekli, nerede durulur
 decisions/          mimari karar kayıtları (ADR); başlangıç için _template.md
-.github/            issue şablonları (bilet, hata raporu)
+.github/            issue şablonları (bilet, hata raporu), CI
+.claude/agents/     dört sub-agent: test-writer, implementer, verifier, reviewer
+.opencodereview/    inceleme kuralları; reviewer okur, CI'daki inceleme de okuyacak
 ```

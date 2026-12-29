@@ -1,0 +1,19 @@
+{
+  "rules": [
+    {
+      "path": "backend/**",
+      "rule": "1. Spec ve kontrat: docs/features/ altındaki spec'te yazmayan davranış, contracts/openapi.yaml'da olmayan alan.\n2. Kişisel veri: log'da, hata mesajında ya da cevapta müşteri bilgisi (ad, telefon, e-posta, adres), kart bilgisi, şifre, anahtar ya da oturum numarası.\n3. Para: fiyatın ya da toplamın istekten alınması (ürün tablosundan gelmeli), fiyat için double ya da float (BigDecimal olmalı).\n4. Ödeme: ödeme sağlayıcısına sorulmadan PAID yapılan sipariş; aynı dönüş iki kez gelince değişen sonuç.\n5. Yetki: SecurityConfig'te oturumsuz erişilebilen bir /admin/** adresi (tek istisna /admin/login).\n6. Katmanlar: controller, service, repository, domain sırasını bozan çağrı; service'ten dışarı çıkan entity.\n7. Hatalar: ProblemDetailHandler'dan geçmeyen hata cevabı; cevapta exception mesajı, SQL ya da stack trace.\n8. Gereksiz kod: kullanılmayan, tekrar eden ya da yalnızca testi memnun eden kod.\n9. Zevk meselesi yazma. Emin olduğun ve hangi durumda ters gideceğini söyleyebildiğin bulgu \"Düzeltilmeli\", emin olmadığın \"Öneri\" olur. Türkçe yaz.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "frontend/**",
+      "rule": "1. Spec ve kontrat: docs/features/ altındaki spec'te yazmayan davranış, contracts/openapi.yaml'da olmayan alan.\n2. Kişisel veri: log'da, hata mesajında ya da cevapta müşteri bilgisi (ad, telefon, e-posta, adres), kart bilgisi, şifre, anahtar ya da oturum numarası.\n3. Para: parseFloat ya da Number(price) * 100 ile fiyat hesabı (src/lib/money.ts kullanılmalı); tarayıcıdan backend'e gönderilen fiyat.\n4. Ödeme: backend'in cevabı olmadan başarılı gösterilen ödeme.\n5. Yetki: oturumu backend'e sormadan üretici verisi gösteren sayfa; HttpOnly olmayan oturum çerezi; NEXT_PUBLIC_ ile tarayıcıya açılan gizli bilgi ya da backend adresi.\n6. Yapı: src/components içinde veri çeken bileşen; gerekmediği hâlde \"use client\"; tasarım token'ı yerine yazılmış renk değeri.\n7. Backend cevap vermezse: zaman aşımı ya da hata durumu olmayan istek, biçimi kontrol edilmeden kullanılan cevap.\n8. Gereksiz kod: kullanılmayan, tekrar eden ya da yalnızca testi memnun eden kod.\n9. Zevk meselesi yazma. Emin olduğun ve hangi durumda ters gideceğini söyleyebildiğin bulgu \"Düzeltilmeli\", emin olmadığın \"Öneri\" olur. Türkçe yaz.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**",
+      "rule": "1. Spec ve kontrat: docs/features/ altındaki spec'te yazmayan davranış, contracts/openapi.yaml'da olmayan alan.\n2. Kişisel veri: log'da, hata mesajında ya da cevapta müşteri bilgisi (ad, telefon, e-posta, adres), kart bilgisi, şifre, anahtar ya da oturum numarası.\n3. Gizli bilgi: dosyaya yazılmış şifre, anahtar ya da token.\n4. GitHub Actions: gereğinden geniş yetki, pull_request_target, sabitlenmemiş üçüncü taraf action.\n5. Gereksiz kod: kullanılmayan, tekrar eden ya da yalnızca testi memnun eden kod.\n6. Zevk meselesi yazma. Emin olduğun ve hangi durumda ters gideceğini söyleyebildiğin bulgu \"Düzeltilmeli\", emin olmadığın \"Öneri\" olur. Türkçe yaz.",
+      "merge_system_rule": true
+    }
+  ]
+}
