@@ -34,7 +34,8 @@ Next.js sitesi için `frontend/CLAUDE.md`, Spring Boot servisi için `backend/CL
   nereye bakılacağını yazar, sonucu bekler.
 - **Akış şemaları yukarıdan aşağı çizilir** (Mermaid `flowchart TD`); her kutunun başında nerede
   çalıştığı yazar: Tarayıcı, Next.js sunucusu, Backend.
-- **Spec kontrolleri tek doğal cümledir:** "Sepet boşken bir ürün eklenince → sepette tek satır olur."
+- **Spec kontrolleri numaralı tablodur:** `# | Durum | Ne yapılır | Ne beklenir`. Bir satır bir test;
+  numara testin adına girer. Elle bakılanlar `# | Yap | Gör` tablosundadır.
 - **Kalıcı kurallar bu dosyada durur.** Asistan ayrı bir hafıza tutmaz; kalıcı olması gereken bir
   kuralı önce sorar, onaylanınca buraya yazar.
 
@@ -55,7 +56,7 @@ Planlamanın tek yeri Jira'daki `ZEY` projesidir. Bir bilette çalışmaya başl
 açılır ve başlığında biletin anahtarı geçer (`ZEY-12: …`). Branch adları ve commit mesajları da
 anahtarı taşır. Bilet metinleri `.github/ISSUE_TEMPLATE/ticket.md` biçimini izler. Her sprint
 başında birlikte yazılır; Jira'daki metin GitHub issue'suna aynen taşınır. Yeni bir bilet açılınca
-`docs/plan.md`'ye bir satır eklenir; durum ve tahmin yalnızca Jira'da durur. Bir bilet kapanırken
+`docs/plan.md`'ye bir satır eklenir; durum yalnızca Jira'da durur. Bir bilet kapanırken
 `docs/ai-notes.tr.md`'ye birkaç satır eklenir: asistanın nerede yardım ettiği ve nerede
 düzeltildiği. Bu dosya yalnızca yerelde tutulur.
 

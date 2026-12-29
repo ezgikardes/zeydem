@@ -26,6 +26,7 @@ dist-ssr
 
 # next.js
 .next/
+.next-e2e/
 next-env.d.ts
 *.tsbuildinfo
 
@@ -39,6 +40,10 @@ CLAUDE.local.md
 
 # Screenshots and logs of the Playwright browser the assistant uses
 .playwright-mcp/
+
+# Playwright's report and failure files
+playwright-report/
+test-results/
 
 # Hallmark design audits (screenshots, records)
 .hallmark/

@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  # The two jobs share nothing, so GitHub runs them in parallel on separate machines.
+  # The jobs share nothing, so GitHub runs them in parallel on separate machines.
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -88,3 +88,67 @@ jobs:
       # Compile and run every test: unit tests, ArchUnit layer rules, Spring tests against
       # PostgreSQL. -B (batch mode) keeps the log plain, without progress bars.
       - run: mvn -B verify
+
+  # The main flow in a real browser, with both apps running (decision 011).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+
+    # Same throwaway database as in the backend job.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: zeydem
+          POSTGRES_PASSWORD: zeydem_ci
+          POSTGRES_DB: zeydem_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_PASSWORD: zeydem_ci
+
+    steps:
+      # Download the repo onto the runner.
+      - uses: actions/checkout@v6
+
+      # Java for the backend, Node for the frontend; the same versions as in the jobs above.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      # Compile the backend here, so Playwright's wait for the server covers only its start.
+      - run: ./mvnw -B -q test-compile
+        working-directory: backend
+
+      # Install the browser and the system libraries it needs.
+      - run: npx playwright install --with-deps chromium
+
+      # Playwright starts both apps, runs the tests and stops the apps.
+      - run: npm run test:e2e
+
+      # Keep the report with the screenshots, also when a test failed.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14

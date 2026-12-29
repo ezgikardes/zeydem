@@ -20,5 +20,3 @@ FE:
 **Kapsam dışı**
 
 **Bağımlılıklar**
-
-**Tahmin**

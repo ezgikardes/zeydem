@@ -1,6 +1,6 @@
 # Zeydem planı
 
-Projenin haritası: hangi feature'lar var, her biri hangi biletlerden oluşuyor. Durum, tahmin,
+Projenin haritası: hangi feature'lar var, her biri hangi biletlerden oluşuyor. Durum,
 sprint'ler ve bilet ayrıntıları Jira'daki `ZEY` projesinde, davranışların ayrıntısı
 `docs/features/` içindeki spec'lerde tutulur. Yeni bir bilet açılınca buraya bir satır eklenir.
 
@@ -35,7 +35,7 @@ içinde.
 | ZEY-9 | H3 CLAUDE.md'yi kök ve frontend olarak böl | – |
 | ZEY-10 | H4 Planı Jira'ya ve docs/plan.md'ye aktar | – |
 | ZEY-11 | H5 Sayfa taslakları ve mimari | FE |
-| ZEY-39 | Tarayıcı testleri: Playwright kurulumu ve sepet tablosunun kaymadığını koruyan test | FE |
+| ZEY-39 | Tarayıcı testleri: ana akış her PR'da, kısa kontrol canlı sitede | FE+BE |
 
 ## F1 · Ürünleri keşfetmek · epik ZEY-2
 
@@ -112,6 +112,8 @@ içinde.
 
 - Her bilet: spec'teki kontroller testle yazılır. `frontend/` içinde `npm test`, `npm run lint` ve
   `npm run build`; `backend/` içinde testler.
+- Ana akış her PR'da gerçek tarayıcıyla denenir (`npm run test:e2e`, karar 011). Her yayından sonra
+  canlı sitede kısa bir kontrol kendiliğinden çalışır; sipariş vermez, elle denemenin yerini tutmaz.
 - Kullanıcının gördüğü bir şeyi ya da backend'in davranışını değiştiren her bilet, merge'den sonra
   yayındaki sitede denenir: biletin kabul kriterleri ve dokunduğu akış. Yalnızca doküman ya da test
   değiştiyse gerekmez.
