@@ -18,7 +18,9 @@ Gerekçeler `decisions/011-browser-tests.md` içinde.
 | `.github/workflows/ci.yml` | üçüncü iş: `e2e` |
 | `.github/workflows/live-check.yml` | canlı kontrol: yayından sonra ve elle |
 
-- **Boyutlar:** her test iki kez çalışır, bilgisayar ve telefon. İkisi de Chromium.
+- **Boyutlar:** her test iki kez çalışır, bilgisayar ve telefon. İkisi de Chromium. Telefonda
+  Playwright'ın mobil taklidi (`isMobile`) ZEY-42 düzelene kadar kapalıdır: sayfa ekrandan geniş
+  olduğu için tıklamalar yanlış yere gidiyor. Ekran boyutu ve dokunma telefonunkidir.
 - **Portlar:** frontend 3100, backend 8099. Açık olan `npm run dev` ve 8080'deki backend etkilenmez.
 - **Build klasörü:** testler `.next-e2e` kullanır, `npm run dev`'in `.next` klasörüne dokunmaz.
 - **Veritabanı:** CI'da işle birlikte silinen bir PostgreSQL. Yerelde `zeydem_test`; verilen test
