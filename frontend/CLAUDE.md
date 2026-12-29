@@ -51,6 +51,7 @@ src/lib/            bileşenlerin paylaştığı düz fonksiyonlar ve tipler (bi
 src/styles/         tokens.css, docs/features/design/design-system.md'deki renkler
 public/products/    ürün fotoğrafları; veritabanı yalnızca yollarını tutar
 tests/              Jest kurulumu, stiller ve görseller için mock'lar
+e2e/                Playwright tarayıcı testleri (`*.spec.ts`); e2e/live/ canlı sitenin kısa kontrolü
 ```
 
 ## Komutlar
@@ -62,10 +63,13 @@ npm test          # Jest
 npm run dev       # Next.js geliştirme sunucusu, port 3000
 npm run build     # production build
 npm run lint      # ESLint
+npm run test:e2e       # tarayıcı testleri; iki uygulamayı kendisi açar, PostgreSQL açık olmalı
+npm run test:e2e:live  # canlı sitenin kısa kontrolü, sipariş vermez
 ```
 
 `npm run dev` ve `npm run build` aynı `.next` klasörüne yazar: build'den önce dev sunucusunu durdur,
-yoksa `.next` silinene kadar stiller bozulur.
+yoksa `.next` silinene kadar stiller bozulur. `npm run test:e2e` ayrı bir klasör (`.next-e2e`) ve
+ayrı portlar kullanır, dev sunucusu açık kalabilir.
 
 ## Next.js notları
 

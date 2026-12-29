@@ -112,6 +112,8 @@ içinde.
 
 - Her bilet: spec'teki kontroller testle yazılır. `frontend/` içinde `npm test`, `npm run lint` ve
   `npm run build`; `backend/` içinde testler.
+- Ana akış her PR'da gerçek tarayıcıyla denenir (`npm run test:e2e`, karar 011). Her yayından sonra
+  canlı sitede kısa bir kontrol kendiliğinden çalışır; sipariş vermez, elle denemenin yerini tutmaz.
 - Kullanıcının gördüğü bir şeyi ya da backend'in davranışını değiştiren her bilet, merge'den sonra
   yayındaki sitede denenir: biletin kabul kriterleri ve dokunduğu akış. Yalnızca doküman ya da test
   değiştiyse gerekmez.

@@ -86,6 +86,8 @@ Neon are used only for the live site.
 - If the page says **Ürünler şu an yüklenemedi.**, the frontend cannot reach the backend: check that
   step 3 is still running and that `frontend/.env.local` has the right address.
 - The tests pass: `./mvnw test` in `backend/` and `npm test` in `frontend/`.
+- The browser tests pass: `npm run test:e2e` in `frontend/`, after installing the browser once with
+  `npx playwright install chromium`. They start both apps themselves and never call iyzico.
 
 ## What it does not do yet
 
@@ -123,7 +125,8 @@ finished and the unnecessary ones removed.
 
 - Architecture decision records: [`decisions/`](decisions/), for example
   [003 Java backend](decisions/003-java-backend.md), [004 layers](decisions/004-layers.md),
-  [005 prices](decisions/005-prices.md), [006 CI](decisions/006-ci.md)
+  [005 prices](decisions/005-prices.md), [006 CI](decisions/006-ci.md),
+  [011 browser tests](decisions/011-browser-tests.md)
 - Feature specs: [product list](docs/features/product-list/spec.md),
   [product detail](docs/features/product-detail/spec.md), [cart](docs/features/cart/spec.md),
   [checkout](docs/features/checkout/spec.md)
@@ -140,8 +143,10 @@ rendered on the server. Backend: Java 17, Spring Boot, Maven, PostgreSQL, on Ren
 server does.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs lint, type check and tests for the
-frontend, and `mvn -B verify` against a throwaway PostgreSQL for the backend, on every push to
-`main` and every pull request into it. Merging waits for both.
+frontend, `mvn -B verify` against a throwaway PostgreSQL for the backend, and the main flow in a real
+browser (Playwright, desktop and phone size), on every push to `main` and every pull request into it.
+Merging waits for all three. After each deploy, `live-check.yml` tries the live site without placing
+an order. Both browser runs keep a report with screenshots under the run's Artifacts.
 
 **Other commands.** `npm run lint` and `npm run build` in `frontend/`; more backend commands and
 rules in [`backend/CLAUDE.md`](backend/CLAUDE.md).
