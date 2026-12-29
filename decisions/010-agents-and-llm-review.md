@@ -117,7 +117,8 @@ Zevk meseleleri yazılmaz. Emin olunmayan bulgu "Öneri" olur, "Düzeltilmeli" o
   kullanılmaz. Yükseltmek ayrı bir değişikliktir. Token ve süre için üst sınır konur.
 - **Güvenlik:** anahtar GitHub'da `MISTRAL_API_KEY` secret'ıdır; bu projeye ayrı bir anahtardır ve
   kullanıcı girer. İş yalnızca kodu okuyabilir ve PR yorumu yazabilir. OCR'ın örneğindeki
-  `pull_request_target` yerine `pull_request` kullanılır; fork'tan gelen PR'lar atlanır.
+  `pull_request_target` yerine `pull_request` kullanılır; fork'tan gelen PR'lar atlanır
+  (kullanıcının elle başlattığı çalışma hariç; orada da PR'ın kodu çalıştırılmaz, yalnızca okunur).
 
 **Güvenmeden önce denenir.** Altı hazır değişiklik gönderilir: istekten alınan fiyat, açık bir admin
 adresi, log'da telefon numarası, doğrulanmadan ödendi sayılan sipariş, fiyatta `parseFloat` ve bir
