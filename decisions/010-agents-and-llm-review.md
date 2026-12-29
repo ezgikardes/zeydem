@@ -125,6 +125,10 @@ temiz değişiklik. Beş hatadan en az dördünü bulur ve temiz olana "Düzelti
 kurallar bir kez iyileştirilir, sonra `mistral-large-4-0` denenir, o da yetmezse araç yeniden
 düşünülür.
 
+**Denemenin sonucu (29 Aralık 2026, OCR 1.15.0, `mistral-5-flash`):** beş hatanın beşi bulundu, temiz
+değişikliğe yorum gelmedi. Altı inceleme toplam yaklaşık 394 bin token girdi, 14 bin çıktı, yani 9 sent.
+Her değişiklik bir kez denendi; hatalar küçüktü ve kurallarda yazan türdendi.
+
 ### İş sırası
 
 1. Agent'lar, inceleme kuralları, `docs/workflow.md` ve `CLAUDE.md`'deki ilgili satırlar.

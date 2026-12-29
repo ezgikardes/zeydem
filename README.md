@@ -146,7 +146,9 @@ server does.
 frontend, `mvn -B verify` against a throwaway PostgreSQL for the backend, and the main flow in a real
 browser (Playwright, desktop and phone size), on every push to `main` and every pull request into it.
 Merging waits for all three. After each deploy, `live-check.yml` tries the live site without placing
-an order. Both browser runs keep a report with screenshots under the run's Artifacts.
+an order. Both browser runs keep a report with screenshots under the run's Artifacts. When a pull
+request opens, `llm-review.yml` lets a Mistral model read the change and comment on it, following the
+rules in `.opencodereview/rule.json`; it never blocks a merge.
 
 **Other commands.** `npm run lint` and `npm run build` in `frontend/`; more backend commands and
 rules in [`backend/CLAUDE.md`](backend/CLAUDE.md).
