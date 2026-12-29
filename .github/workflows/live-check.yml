@@ -1,0 +1,50 @@
+# A short browser check of the live site after each deploy of main (decision 011).
+# It places no order and does not log in. A red run does not undo the deploy.
+name: Live check
+
+# Vercel reports a finished deploy as a commit status; workflow_dispatch adds a "Run workflow" button.
+on:
+  status:
+  workflow_dispatch:
+
+# The job only reads the code; it gets no permission to write to the repo.
+permissions:
+  contents: read
+
+jobs:
+  live:
+    # Every commit status starts this workflow; only Vercel's success on main goes further.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' &&
+      github.event.state == 'success' &&
+      contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      # Download the repo onto the runner.
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      # Install the browser and the system libraries it needs.
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:e2e:live
+
+      # Keep the report with the screenshots, also when a test failed.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: live-report
+          path: frontend/playwright-report/
+          retention-days: 14
