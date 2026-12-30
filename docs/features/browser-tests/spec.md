@@ -78,6 +78,7 @@ Bir satır bir test. Numara testin adına girer; böylece spec ile test dosyası
 | E2 | E1 gibi | "Siparişi tamamla"ya basılır, sahte ödeme reddedilir | ödeme sayfasında "Ödeme tamamlanamadı" mesajı; ürün sepette durur |
 | E3 | üretici giriş sayfasında | doğru kullanıcı adı ve şifreyle "Giriş yap"a basılır | "Siparişler" başlığı, header'da kullanıcı adı |
 | E4 | sepette 2 adet badem | adet "Artır" ile 10'a çıkarılır | tablo sütunlarının yatay yeri değişmez |
+| E5 | üretici giriş yapmış, "Siparişler"de | "Çıkış yap"a basılır, sonra `/yonetim/siparisler` açılır | ikisinde de giriş sayfası (ZEY-31) |
 
 **Canlı kontrol, `frontend/e2e/live/`** (yayından sonra; aynı iki boyutta):
 
