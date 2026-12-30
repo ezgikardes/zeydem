@@ -79,6 +79,7 @@ Bir satır bir test. Numara testin adına girer; böylece spec ile test dosyası
 | E3 | üretici giriş sayfasında | doğru kullanıcı adı ve şifreyle "Giriş yap"a basılır | "Siparişler" başlığı, header'da kullanıcı adı |
 | E4 | sepette 2 adet badem | adet "Artır" ile 10'a çıkarılır | tablo sütunlarının yatay yeri değişmez |
 | E5 | üretici giriş yapmış, "Siparişler"de | "Çıkış yap"a basılır, sonra `/yonetim/siparisler` açılır | ikisinde de giriş sayfası (ZEY-31) |
+| E6 | bir sipariş E1'deki gibi ödenmiş | üretici giriş yapar | o siparişin numarası listede, aynı satırda "Ödendi"; sayfa yana kaymaz (ZEY-32) |
 
 **Canlı kontrol, `frontend/e2e/live/`** (yayından sonra; aynı iki boyutta):
 

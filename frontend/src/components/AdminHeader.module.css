@@ -1,5 +1,6 @@
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -12,6 +13,7 @@
 .brand {
   font-size: 18px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .account {
@@ -21,6 +23,7 @@
   justify-content: flex-end;
   gap: 8px 16px;
   min-width: 0;
+  margin-left: auto;
   overflow-wrap: anywhere;
 }
 
@@ -39,6 +42,23 @@
 }
 
 .logout:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }

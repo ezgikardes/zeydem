@@ -1,18 +1,31 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import OrdersPage from "./page";
 
-// F8–F13 of docs/features/admin/spec.md
+// F8–F13 and F30–F32 of docs/features/admin/spec.md
 jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 jest.mock("next/navigation", () => ({ redirect: jest.fn() }));
 
 const fetchMock = jest.fn();
 
+const answer = (status: number, body: unknown) => ({
+  ok: status === 200,
+  status,
+  json: async () => body,
+});
+
+// A logged-in backend: /admin/me answers 200, /admin/orders answers what the test gives
+function backendWithOrders(orders: ReturnType<typeof answer>) {
+  fetchMock.mockImplementation(async (url: string) =>
+    url.endsWith("/admin/orders") ? orders : answer(200, { username: "uretici" }),
+  );
+}
+
 beforeEach(() => {
   process.env.BACKEND_URL = "http://backend.test";
   fetchMock.mockReset();
-  fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ username: "uretici" }) });
+  backendWithOrders(answer(200, []));
   global.fetch = fetchMock;
   // Like the real redirect, the mock throws, so the page stops there
   (redirect as unknown as jest.Mock).mockReset();
@@ -80,6 +93,50 @@ describe("/yonetim/siparisler", () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
 
     await expect(OrdersPage()).rejects.toThrow("fetch failed");
+
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("F30: asks for the orders with the session and shows them in the table", async () => {
+    backendWithOrders(
+      answer(200, [
+        {
+          number: 1028,
+          createdAt: "2026-11-03T11:20:00Z",
+          customerName: "Ad Soyad",
+          total: "3040.00",
+          status: "PAID",
+        },
+      ]),
+    );
+
+    render(await OrdersPage());
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://backend.test/admin/orders",
+      expect.objectContaining({ headers: { Cookie: "JSESSIONID=abc" }, cache: "no-store" }),
+    );
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("cell", { name: "1028" })).toBeInTheDocument();
+    expect(within(table).getByRole("cell", { name: "Ad Soyad" })).toBeInTheDocument();
+  });
+
+  it("F31: when the orders request answers 401, redirects to the login page", async () => {
+    backendWithOrders(
+      answer(401, { title: "Unauthorized", status: 401, instance: "/admin/orders" }),
+    );
+
+    await expect(OrdersPage()).rejects.toThrow("redirect to /yonetim/giris");
+
+    expect(redirect).toHaveBeenCalledWith("/yonetim/giris");
+  });
+
+  it("F32: when the orders request answers 500, throws and does not redirect", async () => {
+    backendWithOrders(
+      answer(500, { title: "Internal Server Error", status: 500, instance: "/admin/orders" }),
+    );
+
+    await expect(OrdersPage()).rejects.toThrow();
 
     expect(redirect).not.toHaveBeenCalled();
   });

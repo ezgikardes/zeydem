@@ -69,6 +69,7 @@ içinde.
 | ZEY-26 | T3.4 Ödeme reddedilir ya da iyzico'dan cevap gelmezse müşteri anlaşılır bir cümle görür ve sepeti kaybolmaz | FE+BE |
 | ZEY-27 | T3.5 Bu arada stok bittiyse sipariş verilemez, müşteri bilgilendirilir | FE+BE |
 | ZEY-40 | T3.6 Müşteri sipariş özetini e-postayla alır | FE+BE |
+| ZEY-50 | T3.7 Müşteri ödedikten sonra siteye dönemese de sipariş ödenmiş sayılır | BE |
 
 ## F4 · Siparişleri takip etmek · epik ZEY-5
 
@@ -118,4 +119,4 @@ içinde.
   yayındaki sitede denenir: biletin kabul kriterleri ve dokunduğu akış. Yalnızca doküman ya da test
   değiştiyse gerekmez.
 - Her sprint sonunda ana akış baştan sona bir kez denenir: ürün → sepet → test kartıyla ödeme →
-  üreticinin sipariş listesi (son adım ZEY-32'den sonra).
+  üreticinin sipariş listesi.

@@ -1,23 +1,30 @@
 package com.zeydem.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import com.zeydem.domain.Order;
+import com.zeydem.domain.OrderStatus;
+import com.zeydem.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// B1–B11 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
+// B1–B11, B15 and B16 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)
@@ -35,6 +42,9 @@ class AdminControllerTest {
 
     @LocalServerPort
     int port;
+
+    @Autowired
+    OrderRepository orderRepository;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -155,6 +165,66 @@ class AdminControllerTest {
                 type -> assertThat(type).startsWith("application/problem+json"));
         Map<String, Object> problem = JsonPath.read(response.body(), "$");
         assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
+    }
+
+    @Test
+    void b15_theListGivesAPaidOrderWithExactlyTheContractsFields() throws Exception {
+        // Committed, because the server reads it on another thread; deleted at the end
+        Order order = savePaidOrder();
+        try {
+            String session = sessionCookie(postLogin(RIGHT_LOGIN));
+
+            HttpResponse<String> response = getOrders("Cookie", session);
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.body()).startsWith("[");
+            // Found by its number: the database holds other orders too
+            List<Map<String, Object>> rows =
+                    JsonPath.read(response.body(), "$[?(@.number == " + order.getNumber() + ")]");
+            assertThat(rows).containsExactly(Map.of(
+                    "number", Math.toIntExact(order.getNumber()),
+                    "createdAt", "2026-11-03T11:20:00Z",
+                    "customerName", "Ad Soyad",
+                    "total", "3040.00",
+                    "status", "PAID"));
+        } finally {
+            orderRepository.deleteById(order.getId());
+        }
+    }
+
+    @Test
+    void b16_theListWithoutASessionAnswers401AsProblemDetail() throws Exception {
+        HttpResponse<String> response = getOrders();
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("application/problem+json"));
+        Map<String, Object> problem = JsonPath.read(response.body(), "$");
+        assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
+    }
+
+    private Order savePaidOrder() {
+        Order order = new Order();
+        order.setNumber(orderRepository.nextNumber());
+        order.setStatus(OrderStatus.PAID);
+        order.setCustomerName("Ad Soyad");
+        order.setPhone("05321234567");
+        order.setEmail("ad@ornek.com");
+        order.setCity("Manisa");
+        order.setDistrict("Yunusemre");
+        order.setAddress("Test Mah. 12. Sok. No 3");
+        order.setTotal(new BigDecimal("3040.00"));
+        order.setCreatedAt(Instant.parse("2026-11-03T11:20:00Z"));
+        return orderRepository.save(order);
+    }
+
+    private HttpResponse<String> getOrders(String... headers) throws Exception {
+        HttpRequest.Builder request =
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/orders")).GET();
+        if (headers.length > 0) {
+            request.headers(headers);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> postLogin(String body) throws Exception {
