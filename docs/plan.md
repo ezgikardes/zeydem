@@ -118,4 +118,4 @@ içinde.
   yayındaki sitede denenir: biletin kabul kriterleri ve dokunduğu akış. Yalnızca doküman ya da test
   değiştiyse gerekmez.
 - Her sprint sonunda ana akış baştan sona bir kez denenir: ürün → sepet → test kartıyla ödeme →
-  üreticinin sipariş listesi (son adım ZEY-32'den sonra).
+  üreticinin sipariş listesi.
