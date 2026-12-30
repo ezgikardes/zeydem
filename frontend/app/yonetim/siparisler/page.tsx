@@ -1,15 +1,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import AdminHeader from "../../../src/components/AdminHeader";
+import OrderList from "../../../src/components/OrderList";
 import { BACKEND_TIMEOUT_MS } from "../../../src/lib/backend";
+import type { AdminOrder } from "../../../src/lib/order";
 import styles from "./page.module.css";
 
-export default async function OrdersPage() {
-  const session = (await cookies()).get("zeydem_admin")?.value;
-  if (!session) {
-    redirect("/yonetim/giris");
-  }
-  const response = await fetch(`${process.env.BACKEND_URL}/admin/me`, {
+async function askAsProducer<T>(path: string, session: string): Promise<T> {
+  const response = await fetch(`${process.env.BACKEND_URL}${path}`, {
     headers: { Cookie: `JSESSIONID=${session}` },
     // The answer depends on who asks, so Next.js must never keep it
     cache: "no-store",
@@ -19,15 +17,25 @@ export default async function OrdersPage() {
     redirect("/yonetim/giris");
   }
   if (!response.ok) {
-    throw new Error(`Backend answered ${response.status} for /admin/me`);
+    throw new Error(`Backend answered ${response.status} for ${path}`);
   }
-  const producer: { username: string } = await response.json();
+  return response.json();
+}
+
+export default async function OrdersPage() {
+  const session = (await cookies()).get("zeydem_admin")?.value;
+  if (!session) {
+    redirect("/yonetim/giris");
+  }
+  const producer = await askAsProducer<{ username: string }>("/admin/me", session);
+  const orders = await askAsProducer<AdminOrder[]>("/admin/orders", session);
 
   return (
     <>
       <AdminHeader username={producer.username} />
       <main className={styles.main}>
         <h1 className={styles.title}>Siparişler</h1>
+        <OrderList orders={orders} />
       </main>
     </>
   );
