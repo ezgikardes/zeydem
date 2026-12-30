@@ -42,6 +42,7 @@ app/(magaza)/       mağazanın bütün sayfaları; layout.tsx tasarım sistemin
   sepet/            sepet sayfası: veri çekmez, sepeti CartContents okur
 app/yonetim/        üretici ekranı, düz klasör (yonetim adreste); layout.tsx tasarım sistemini ve
                     fontları kurar, mağaza header'ı olmadan
+  actions.ts        logout: backend'deki oturumu bitiren ve zeydem_admin çerezini silen Server Action
   giris/            giriş sayfası; actions.ts'teki login, oturum numarasını zeydem_admin
                     çerezinde tutan Server Action (karar 008)
   siparisler/       siparişler sayfası: çerezdeki numarayla GET /admin/me'ye sorar; oturum yoksa
