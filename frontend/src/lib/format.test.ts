@@ -1,4 +1,4 @@
-import { formatAmount, formatPrice } from './format';
+import { formatAmount, formatDateTime, formatPrice } from './format';
 
 // Display formats from docs/features/product-list/spec.md.
 describe('formatPrice', () => {
@@ -17,5 +17,12 @@ describe('formatAmount', () => {
     expect(formatAmount(1, 'L')).toBe('1 L');
     expect(formatAmount(0.5, 'L')).toBe('0,5 L');
     expect(formatAmount(500, 'g')).toBe('500 g');
+  });
+});
+
+describe('formatDateTime', () => {
+  // F35 of docs/features/admin/spec.md: after 21:00 UTC it is already the next day in Turkey
+  it('F35: writes the date and time in Turkish time', () => {
+    expect(formatDateTime('2026-11-03T22:30:00Z')).toBe('4 Kas 2026 01:30');
   });
 });

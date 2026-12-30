@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { goToPayment } from "./goToPayment";
 import { step } from "./step";
 
 test("E3: the producer logs in and sees the orders page", async ({ page }) => {
@@ -39,4 +40,39 @@ test("E5: the producer logs out and the orders page asks for a login again", asy
     await expect(loginHeading).toBeVisible();
     await expect(page).toHaveURL("/yonetim/giris");
   });
+});
+
+test("E6: the producer sees a paid order in the list", async ({ page }) => {
+  await goToPayment(page);
+  let number = "";
+
+  await step(page, "Ödeme onaylanır", async () => {
+    await page.getByRole("button", { name: "Onayla" }).click();
+    const line = page.getByText(/^Sipariş no: \d+$/);
+    await expect(line).toBeVisible();
+    number = (await line.innerText()).replace(/\D/g, "");
+  });
+
+  await step(page, "Üretici giriş yapar", async () => {
+    await page.goto("/yonetim/giris");
+    // The test-only account in backend/src/test/resources/application-test.yaml
+    await page.getByLabel("Kullanıcı adı").fill("test-uretici");
+    await page.getByLabel("Şifre").fill("test-sifre");
+    await page.getByRole("button", { name: "Giriş yap" }).click();
+    await expect(page.getByRole("heading", { name: "Siparişler" })).toBeVisible();
+  });
+
+  await step(page, "Sipariş listede Ödendi olarak durur", async () => {
+    // By its number, not by position: the other screen size places orders at the same time
+    const row = page
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell", { name: number, exact: true }) });
+    await expect(row.getByRole("cell", { name: "Ödendi" })).toBeVisible();
+  });
+
+  // The table may scroll inside its own box; the page itself must not
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

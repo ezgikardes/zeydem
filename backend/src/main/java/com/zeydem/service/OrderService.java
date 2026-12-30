@@ -4,6 +4,7 @@ import com.zeydem.domain.Order;
 import com.zeydem.domain.OrderLine;
 import com.zeydem.domain.OrderStatus;
 import com.zeydem.domain.Product;
+import com.zeydem.dto.AdminOrderResponse;
 import com.zeydem.dto.CustomerRequest;
 import com.zeydem.dto.MobilePhoneValidator;
 import com.zeydem.dto.OrderLineRequest;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -92,6 +94,10 @@ public class OrderService {
         }
         return toResponse(orderRepository.findById(uuid)
                 .orElseThrow(() -> new OrderNotFoundException(id)));
+    }
+
+    public List<AdminOrderResponse> listPaid() {
+        return null;
     }
 
     // The price comes from the product table, never from the request

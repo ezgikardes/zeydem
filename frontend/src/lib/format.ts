@@ -16,3 +16,5 @@ export function formatPrice(price: string): string {
 export function formatAmount(amount: number, unit: string): string {
   return `${amountFormat.format(amount)} ${unit}`;
 }
+
+export const formatDateTime: (iso: string) => string = () => "";
