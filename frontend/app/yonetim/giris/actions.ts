@@ -4,13 +4,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BACKEND_TIMEOUT_MS } from "../../../src/lib/backend";
 
-export type LoginState = { failed: boolean };
+export type LoginState = { error?: "credentials" | "unavailable"; username?: string };
 
 // useActionState passes the previous state first; login does not need it
 export async function login(previous: LoginState, form: FormData): Promise<LoginState> {
   const session = await askBackend(form);
   if (!session) {
-    return { failed: true };
+    return {};
   }
 
   (await cookies()).set("zeydem_admin", session, {

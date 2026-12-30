@@ -5,7 +5,7 @@ import { login, type LoginState } from "../../app/yonetim/giris/actions";
 import styles from "./LoginForm.module.css";
 
 export default function LoginForm() {
-  const [, action, pending] = useActionState<LoginState, FormData>(login, { failed: false });
+  const [, action, pending] = useActionState<LoginState, FormData>(login, {});
 
   return (
     <form action={action} className={styles.form}>
