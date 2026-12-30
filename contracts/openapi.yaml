@@ -327,6 +327,35 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /admin/orders:
+    get:
+      summary: The paid orders, newest first
+      description: >
+        Takes no parameters. Only PAID orders, ordered by createdAt, newest first. An empty array
+        means there are no paid orders; an error is never sent as an empty array.
+      operationId: listPaidOrders
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: The paid orders. May be empty.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminOrder'
+              example:
+                - number: 1028
+                  createdAt: '2026-11-03T11:20:00Z'
+                  customerName: Ad Soyad
+                  total: '3040.00'
+                  status: PAID
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /health:
     get:
       summary: The backend is up
@@ -571,6 +600,28 @@ components:
           $ref: '#/components/schemas/Product/properties/price'
         lineTotal:
           $ref: '#/components/schemas/Product/properties/price'
+
+    AdminOrder:
+      type: object
+      additionalProperties: false
+      description: >
+        One row of the producer's order list. Carries the customer's name but no phone, email or
+        address.
+      required: [number, createdAt, customerName, total, status]
+      properties:
+        number:
+          $ref: '#/components/schemas/Order/properties/number'
+        createdAt:
+          type: string
+          format: date-time
+          description: When the order was placed, in UTC. The page shows it in Turkish time.
+        customerName:
+          type: string
+        total:
+          $ref: '#/components/schemas/Product/properties/price'
+        status:
+          type: string
+          enum: [PAID]
 
     LoginRequest:
       type: object

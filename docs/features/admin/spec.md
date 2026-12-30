@@ -508,3 +508,133 @@ B11 ve F29 koddan önce de yeşildir: bugünkü davranışı korurlar.
 ## Kapsam dışı
 
 "Çıkış yaptınız" mesajı; header'daki "Siparişler" bağlantısı (ZEY-32); bütün cihazlardan çıkış.
+
+# ZEY-32: Üretici ödenmiş siparişleri bir listede görür
+
+Issue: #70 · Jira: ZEY-32 · Çizim: `docs/features/design/sketches/08-order-list.png` · Kontrat:
+`contracts/openapi.yaml`'da `GET /admin/orders`
+
+Üretici `/yonetim/siparisler`'de ödenmiş siparişleri en yeniden en eskiye doğru bir tabloda görür.
+Hiç ödenmiş sipariş yoksa "Henüz sipariş yok" yazar.
+
+## Arayüz
+
+### Backend
+
+**`GET /admin/orders`**, `AdminController`'da; işi `OrderService` yapar. Durumu `PAID` olan
+siparişleri `createdAt`'e göre en yeniden en eskiye sıralı bir dizi olarak döner:
+
+```json
+[
+  {
+    "number": 1028,
+    "createdAt": "2026-11-03T11:20:00Z",
+    "customerName": "Ad Soyad",
+    "total": "3040.00",
+    "status": "PAID"
+  }
+]
+```
+
+- **Oturum yoksa 401:** `SecurityConfig` değişmez.
+- **Neden yeni bir DTO:** mağazanın `OrderResponse`'u müşteri adını taşımaz ve taşımamalıdır; onu
+  oturumsuz `/orders/{id}` döner.
+- **Neden sipariş anı, ödeme anı değil:** ödeme anı saklanmıyor. Ödeme genelde birkaç dakika içinde
+  yapılır; yeni bir sütun bu fark için değmez.
+
+### Frontend
+
+```
+app/yonetim/siparisler/page.tsx     siparişleri de çeker, OrderList'e verir
+src/components/OrderList.tsx        tablo ya da "Henüz sipariş yok"; veri çekmez
+src/components/AdminHeader.tsx      kullanıcı adı verilirse "Siparişler" bağlantısı da görünür
+src/lib/format.ts                   formatDateTime: "2026-11-03T11:20:00Z" → "3 Kas 2026 14:20"
+```
+
+**`/yonetim/siparisler`** önce `/admin/me`'ye sorar (ZEY-30), 200 gelince aynı çerezle
+`/admin/orders`'a. İkinci istekte de 401 giriş sayfasına yönlendirir, başka bir hata fırlatılır:
+hata hiçbir zaman "Henüz sipariş yok" gibi görünmez.
+
+**`OrderList`** sütunları: Sipariş no, Tarih, Müşteri, Toplam, Durum. `PAID`, "Ödendi" diye yazılır.
+
+- **Tarih** her zaman Türkiye saatiyledir (`Europe/Istanbul`); sayfayı çizen sunucu başka bir saat
+  dilimindedir.
+- **Telefonda** tablo kendi kutusunun içinde yana kayar, sayfanın kendisi kaymaz.
+
+## Akış
+
+```mermaid
+flowchart TD
+    A["<b>Tarayıcı</b><br/>üretici /yonetim/siparisler'i açar"]
+    B["<b>Next.js sunucusu</b> · siparişler sayfası<br/>GET /admin/me, sonra GET /admin/orders"]
+    C["<b>Backend</b> · OrderService<br/>PAID siparişler, en yeni üstte"]
+    D["<b>Next.js sunucusu</b> · OrderList<br/>tabloyu ya da 'Henüz sipariş yok'u çizer"]
+    E["<b>Tarayıcı</b><br/>siparişler tablosu"]
+    F["<b>Tarayıcı</b><br/>giriş sayfası"]
+
+    A --> B --> C --> D --> E
+    B -- "çerez yok ya da 401" --> F
+```
+
+## Değişmezler
+
+- Ödenmemiş sipariş cevapta yoktur.
+- Cevapta telefon, e-posta, adres ve siparişin `id`'si yoktur.
+- Oturumu olmayan biri hiçbir siparişi göremez.
+
+## Kontroller
+
+**Backend, `OrderServiceTest`** (siparişler repository ile kaydedilir, test bitince geri alınır):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B12 | farklı zamanlarda verilmiş üç ödenmiş sipariş, karışık sırayla kaydedilmiş | liste istenir | en yeniden en eskiye |
+| B13 | bir ödenmiş, bir ödenmemiş sipariş | liste istenir | yalnızca ödenmiş olan |
+| B14 | yalnızca ödenmemiş bir sipariş | liste istenir | boş liste |
+
+**Backend, `AdminControllerTest`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B15 | giriş yapılmış, ödenmiş bir sipariş var | `GET /admin/orders` | 200; o siparişte tam olarak `number`, `createdAt`, `customerName`, `total` (metin), `status` |
+| B16 | oturum yok | `GET /admin/orders` | 401 ProblemDetail |
+
+**Frontend, `app/yonetim/siparisler/page.test.tsx`** (`zeydem_admin=abc` çerezi var; `/admin/me`
+200 döner):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F30 | `/admin/orders` bir sipariş döner | sayfa çizilir | `/admin/orders`'ı `Cookie: JSESSIONID=abc` ve `no-store` ile çağırmış; sipariş tabloda |
+| F31 | `/admin/orders` 401 döner | sayfa çizilir | `/yonetim/giris`'e yönlendirir |
+| F32 | `/admin/orders` 500 döner | sayfa çizilir | hata fırlatır; yönlendirme yok |
+
+**Frontend, bileşenler ve `format.test.ts`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F33 | iki sipariş | `OrderList` çizilir | beş sütun başlığı; satırlar verilen sırada; ilk satırda numara, "3 Kas 2026 14:20", müşteri adı, "3.040,00 TL", "Ödendi" |
+| F34 | boş dizi | `OrderList` çizilir | "Henüz sipariş yok"; tablo yok |
+| F35 | `2026-11-03T22:30:00Z` | `formatDateTime` | "4 Kas 2026 01:30" |
+| F36 | `username` "uretici" | `AdminHeader` çizilir | "Siparişler" bağlantısı `/yonetim/siparisler`'e gider |
+| F37 | `username` yok | `AdminHeader` çizilir | "Siparişler" bağlantısı yok |
+
+B16 ve F37 koddan önce de yeşildir. F8 ve F9'un taklit backend'i artık `/admin/orders`'a da cevap
+verir; bekledikleri değişmez.
+
+**Tarayıcı testi:** E6, `docs/features/browser-tests/spec.md` içinde.
+
+**Elle, canlıda:**
+
+| # | Yap | Gör |
+|---|---|---|
+| L12 | test kartıyla bir sipariş öde, giriş yap | sipariş listenin en üstünde, saati Türkiye saatiyle doğru |
+| L13 | iyzico sayfasına kadar gel, ödemeden çık, listeyi yenile | o sipariş listede yok |
+| L14 | listeyi telefonda aç | sayfa yana kaymıyor, tablo kendi içinde kayıyor |
+
+## Hâlâ çalışmalı
+
+- B1–B11, F1–F29; tarayıcı testleri E1–E5.
+
+## Kapsam dışı
+
+Sipariş detayı ve satıra tıklamak (ZEY-33); arama, filtre, sayfalama; ödeme anını saklamak.
