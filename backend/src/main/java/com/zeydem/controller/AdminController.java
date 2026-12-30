@@ -4,6 +4,7 @@ import com.zeydem.dto.AdminResponse;
 import com.zeydem.dto.LoginRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +42,12 @@ public class AdminController {
         SecurityContextHolder.setContext(context);
         sessions.saveContext(context, request, response);
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpSession session) {
+        session.invalidate();
         return ResponseEntity.noContent().build();
     }
 

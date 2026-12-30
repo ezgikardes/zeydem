@@ -281,6 +281,24 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /admin/logout:
+    post:
+      summary: The producer logs out
+      description: >
+        Ends the session whose id is in the JSESSIONID cookie. From then on that id is answered
+        with 401 on every /admin path that needs a session, also if someone copied it before.
+        Takes no body.
+      operationId: adminLogout
+      security:
+        - adminSession: []
+      responses:
+        '204':
+          description: Logged out. No body; the session no longer exists.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /admin/me:
     get:
       summary: Who is logged in
@@ -332,8 +350,8 @@ components:
       in: cookie
       name: JSESSIONID
       description: >
-        The server session opened by POST /admin/login. It ends after 8 hours without requests,
-        or when the backend restarts (decisions/008-admin-session.md).
+        The server session opened by POST /admin/login. It ends with POST /admin/logout, after 8
+        hours without requests, or when the backend restarts (decisions/008-admin-session.md).
 
   schemas:
     Health:
@@ -639,7 +657,8 @@ components:
 
     Unauthorized:
       description: >
-        There is no session, or it has ended (8 hours without requests, or a backend restart).
+        There is no session, or it has ended (a logout, 8 hours without requests, or a backend
+        restart).
       content:
         application/problem+json:
           schema:

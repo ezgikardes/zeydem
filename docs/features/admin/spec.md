@@ -386,3 +386,125 @@ F13 koddan önce de yeşildir: bugünkü davranışı korur.
 
 "Oturumunuz bitti" mesajı; giriş yapmış birini giriş sayfasından siparişlere yönlendirmek; yanlış
 girişte mesaj (ZEY-29); çıkış (ZEY-31); sipariş listesi (ZEY-32).
+
+# ZEY-31: Üretici çıkış yapar
+
+Issue: #68 · Jira: ZEY-31 · Çizim: `docs/features/design/sketches/08-order-list.png` (yalnızca
+header'daki düğme) · Kontrat: `contracts/openapi.yaml`'da `POST /admin/logout` · Karar:
+`decisions/008-admin-session.md`
+
+Üretici header'daki "Çıkış yap"a basar ve giriş sayfasına gelir. Oturum hem tarayıcıda hem
+backend'de biter.
+
+## Arayüz
+
+### Backend
+
+**`AdminController`, `POST /admin/logout`:** istekteki oturumu geçersiz kılar
+(`HttpSession.invalidate()`) ve 204 döner. Gövde almaz.
+
+- **Oturum yoksa 401:** `SecurityConfig` değişmez; `/admin/login` dışındaki her `/admin/**` yolu
+  zaten oturum ister.
+- **Neden Spring'in hazır logout filtresi değil:** giriş controller'da; çıkış da yanında durunca
+  ikisi birlikte okunur.
+
+### Frontend
+
+```
+app/yonetim/actions.ts              logout: Server Action
+src/components/AdminHeader.tsx      kullanıcı adı verilirse "Çıkış yap" düğmesi de görünür
+```
+
+**`logout()`** sırayla:
+
+1. `zeydem_admin` çerezini okur. Varsa `BACKEND_TIMEOUT_MS` ile, `Cookie: JSESSIONID=<numara>`
+   göndererek `POST ${BACKEND_URL}/admin/logout`'u çağırır. Çerez yoksa backend'e sormaz.
+2. Backend ne derse desin çerezi `/yonetim` yoluyla siler. Yol yazılmazsa tarayıcı onu başka bir
+   çerez sayar ve `zeydem_admin` kalır.
+3. `/yonetim/giris`'e yönlendirir.
+
+| Backend'in cevabı | Log |
+|---|---|
+| 204 | yok |
+| 401 (oturum zaten bitmiş) | yok |
+| başka bir durum kodu | durum kodu |
+| cevap yok | hata |
+
+**`AdminHeader`:** `username` verilmişse sağda kullanıcı adı ve yanında "Çıkış yap" düğmesi.
+Düğme, `action`'ı `logout` olan bir formun içindedir. Giriş sayfası `username` vermediği için orada
+görünmez.
+
+## Akış
+
+```mermaid
+flowchart TD
+    A["<b>Tarayıcı</b> · AdminHeader<br/>üretici 'Çıkış yap'a basar"]
+    B["<b>Next.js sunucusu</b> · logout<br/>POST /admin/logout, Cookie: JSESSIONID=x7f3…"]
+    C["<b>Backend</b><br/>x7f3…'ü bellekten siler, 204 döner"]
+    D["<b>Next.js sunucusu</b> · logout<br/>zeydem_admin'i siler,<br/>/yonetim/giris'e yönlendirir"]
+    E["<b>Tarayıcı</b><br/>giriş sayfası"]
+
+    A --> B --> C --> D --> E
+    B -- "cevap yok ya da hata" --> D
+```
+
+## Değişmezler
+
+- "Çıkış yap"tan sonra tarayıcıda `zeydem_admin` kalmaz, backend cevap vermese de.
+- Backend 204 döndüyse eski oturum numarası hiçbir yerde işe yaramaz.
+- Oturum numarası loglanmaz.
+
+## Hata durumları
+
+- **Backend cevap vermiyor:** üretici en fazla `BACKEND_TIMEOUT_MS` (20 saniye) bekler, sonra giriş
+  sayfasını görür. Backend'deki oturum açık kalmış olabilir; 8 saat istek gelmeyince ya da backend
+  yeniden başlayınca biter.
+- **Oturum zaten bitmiş:** üretici farkı görmez, giriş sayfasına gelir.
+
+## Kontroller
+
+**Backend, `AdminControllerTest`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B10 | giriş yapılmış | `POST /admin/logout`, sonra aynı oturum numarasıyla `GET /admin/me` | 204; sonra 401 |
+| B11 | oturum yok | `POST /admin/logout` | 401 ProblemDetail |
+
+**Frontend, `app/yonetim/actions.test.ts`** (`fetch`, `next/headers` ve `next/navigation` taklit;
+F26 dışında `zeydem_admin=abc` çerezi var):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F22 | backend 204 döner | `logout` | `BACKEND_URL/admin/logout`'a `Cookie: JSESSIONID=abc` ile POST göndermiş |
+| F23 | F22 gibi | `logout` | `zeydem_admin`'i `/yonetim` yoluyla siler; `/yonetim/giris`'e yönlendirir; log yok |
+| F24 | backend 401 döner | `logout` | F23 gibi |
+| F25 | backend 500 döner | `logout` | çerez silinir, yönlendirir; logda 500 var, `abc` yok |
+| F26 | çerez yok | `logout` | backend çağrılmamış; `/yonetim/giris`'e yönlendirir |
+| F27 | istek başarısız (cevap yok) | `logout` | çerez silinir, yönlendirir; logda hata var, `abc` yok |
+
+**Frontend, `src/components/AdminHeader.test.tsx`** (`logout` taklit):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F28 | `username` "uretici" | "Çıkış yap"a basılır | `logout` bir kez çağrılmış |
+| F29 | `username` yok | header çizilir | "Çıkış yap" düğmesi yok |
+
+B11 ve F29 koddan önce de yeşildir: bugünkü davranışı korurlar.
+
+**Tarayıcı testi:** E5, `docs/features/browser-tests/spec.md` içinde.
+
+**Elle:**
+
+| # | Yap | Gör |
+|---|---|---|
+| L9 | canlıda giriş yap, "Çıkış yap"a bas | giriş sayfası; geliştirici araçlarında `zeydem_admin` yok |
+| L10 | L9'dan sonra `/yonetim/siparisler`'i aç | giriş sayfası |
+| L11 | yerelde giriş yap, backend'i kapat, "Çıkış yap"a bas | giriş sayfası |
+
+## Hâlâ çalışmalı
+
+- B1–B9, F1–F21; tarayıcı testi E3 (üretici giriş yapar).
+
+## Kapsam dışı
+
+"Çıkış yaptınız" mesajı; header'daki "Siparişler" bağlantısı (ZEY-32); bütün cihazlardan çıkış.
