@@ -17,7 +17,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// B1–B9 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
+// B1–B11 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)
@@ -136,12 +136,42 @@ class AdminControllerTest {
         assertThat(response.statusCode()).isEqualTo(200);
     }
 
+    @Test
+    void b10_logoutEndsTheSessionForGood() throws Exception {
+        String session = sessionCookie(postLogin(RIGHT_LOGIN));
+
+        HttpResponse<String> logout = postLogout("Cookie", session);
+
+        assertThat(logout.statusCode()).isEqualTo(204);
+        assertThat(getMe(session).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void b11_logoutWithoutASessionAnswers401AsProblemDetail() throws Exception {
+        HttpResponse<String> response = postLogout();
+
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("application/problem+json"));
+        Map<String, Object> problem = JsonPath.read(response.body(), "$");
+        assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
+    }
+
     private HttpResponse<String> postLogin(String body) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/login"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> postLogout(String... headers) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/logout"))
+                .POST(HttpRequest.BodyPublishers.noBody());
+        if (headers.length > 0) {
+            request.headers(headers);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     // "JSESSIONID=x7f3…; Path=/; HttpOnly" → "JSESSIONID=x7f3…", as the Next.js server sends it back
