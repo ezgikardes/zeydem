@@ -297,7 +297,7 @@ F4 ve F5 (ZEY-28) yeni cevaba göre güncellendi.
 |---|---|---|---|
 | F14 | backend 400 döner | `login` | F4 gibi |
 | F15 | backend 500 döner | `login` | F5'teki cevap; logda 500 var, şifre yok |
-| F16 | backend `JSESSIONID`'siz 204 döner | `login` | F5'teki cevap; çerez yok, yönlendirme yok |
+| F16 | backend `JSESSIONID`'siz 204 döner | `login` | F5'teki cevap; çerez yok, yönlendirme yok; logda 204 var |
 
 **Frontend, `src/components/LoginForm.test.tsx`** (`login` taklit; form doldurulup gönderilir):
 
