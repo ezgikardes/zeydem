@@ -133,8 +133,7 @@ Header'ı her sayfa kendisi çizer, çünkü kullanıcı adını yalnızca sipar
 - `zeydem_admin`'i okur ve `GET ${BACKEND_URL}/admin/me`'yi `Cookie: JSESSIONID=<numara>` ile,
   önbelleksiz (`cache: "no-store"`) çağırır, çünkü cevap soranın kim olduğuna bağlı.
 - **200:** kullanıcı adıyla `AdminHeader` ve "Siparişler" başlığı (`h1`).
-- **Çerez yok ya da 401:** boş bir header'la başlık, başka bir şey yok; henüz hiçbir sipariş
-  gösterilmiyor (ZEY-32). ZEY-30 bunu `/yonetim/giris`'e yönlendirmeyle değiştirir.
+- **Çerez yok ya da 401:** `/yonetim/giris`'e yönlendirir (aşağıda, ZEY-30).
 - **Cevap yok:** sayfa hata fırlatır, Next.js kendi hata sayfasını gösterir.
 
 ## Giriş akışı
@@ -182,7 +181,8 @@ her yenilemede açılır.
 - **Boş bir alan:** tarayıcı durdurur (`required`); yine de gönderilirse, alanı adlandıran 400.
 - **Backend cevap vermiyor** (kapalı, ya da karar 009'daki zamanlayıcı durduysa uykuda): `BACKEND_TIMEOUT_MS`'ten sonra
   `{ failed: true }`; form kalır.
-- **Oturum bitmiş** (8 saat istek gelmemesi ya da backend yeniden başlaması): `/admin/me` 401 döner ve siparişler sayfası ZEY-30'a kadar yalnızca başlığını gösterir.
+- **Oturum bitmiş** (8 saat istek gelmemesi ya da backend yeniden başlaması): `/admin/me` 401 döner ve siparişler
+  sayfası giriş sayfasına yönlendirir (ZEY-30).
 - **Bir ortam değişkeni eksik:** backend başlamaz; Render hatayı deploy logunda gösterir.
 
 ## Kontroller
@@ -248,3 +248,63 @@ kullanırsa `LayerRulesTest` kırmızı olur.
 Yanlış girişte mesaj (ZEY-29); oturumsuzken giriş sayfasına yönlendirme (ZEY-30); çıkış (ZEY-31);
 sipariş listesi (ZEY-32); şifre değiştirme, deneme sınırı, ikinci hesap; oturumu backend yeniden
 başladıktan sonra da korumak (karar 008'deki A′).
+
+# ZEY-30: Giriş yapmamış biri siparişler sayfasını açamaz
+
+Issue: #63 · Jira: ZEY-30 · Kontrat: değişmez (`GET /admin/me`, 401 `Unauthorized`)
+
+Oturumu olmayan biri `/yonetim/siparisler`'i açınca kendini `/yonetim/giris`'te bulur. Backend
+değişmez: `/admin/**` ZEY-28'den beri oturum ister (B7).
+
+## Arayüz
+
+**`/yonetim/siparisler`** (sunucu sayfası) sırayla bakar:
+
+| Durum | Sayfa ne yapar |
+|---|---|
+| `zeydem_admin` çerezi yok | backend'e sormadan `/yonetim/giris`'e yönlendirir |
+| `/admin/me` 401 döner | `/yonetim/giris`'e yönlendirir |
+| `/admin/me` 200 döner | ZEY-28'deki gibi çizilir |
+| başka bir durum kodu ya da cevap yok | hata fırlatır, Next.js kendi hata sayfasını gösterir |
+
+- **Neden başka hatada giriş sayfası değil:** sorun oturumda değil; yeniden giriş yapmak onu çözmez.
+- **Neden middleware değil:** korunan tek sayfa var ve `/admin/me`'yi zaten çağırıyor. Yalnızca
+  çereze bakan bir middleware bitmiş oturumu kaçırırdı.
+- **Eski çerez silinmez:** bir sunucu sayfası çizilirken çerez değiştiremez. Backend o numarayı
+  tanımadığı için zararsızdır; sonraki giriş üzerine yazar.
+
+## Değişmezler
+
+- Oturumu olmayan birine giden cevapta siparişler sayfasının içeriği yoktur.
+- `/yonetim/giris` oturum istemez, bu yüzden yönlendirme döngüye girmez.
+
+## Kontroller
+
+**Frontend, `app/yonetim/siparisler/page.test.tsx`** (`fetch`, `next/headers` ve `next/navigation`
+taklit; taklit `redirect`, gerçeği gibi hata fırlatarak sayfayı durdurur):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F10 | `zeydem_admin` çerezi yok | `/yonetim/siparisler` çizilir | `/yonetim/giris`'e yönlendirir; backend çağrılmamış |
+| F11 | çerez var; `/admin/me` 401 döner | `/yonetim/siparisler` çizilir | `/yonetim/giris`'e yönlendirir |
+| F12 | çerez var; `/admin/me` 500 döner | `/yonetim/siparisler` çizilir | hata fırlatır; yönlendirme yok |
+| F13 | çerez var; istek başarısız (cevap yok) | `/yonetim/siparisler` çizilir | hata fırlatır; yönlendirme yok |
+
+F13 koddan önce de yeşildir: bugünkü davranışı korur.
+
+**Elle, canlıda:**
+
+| # | Yap | Gör |
+|---|---|---|
+| L3 | gizli pencerede `/yonetim/siparisler`'i aç | giriş sayfası |
+| L4 | giriş yap, geliştirici araçlarında `zeydem_admin`'in değerini boz, yenile | giriş sayfası |
+| L5 | L4'ten sonra yeniden giriş yap | "Siparişler" ve kullanıcı adı |
+
+## Hâlâ çalışmalı
+
+- F8 ve F9; tarayıcı testi E3 (üretici giriş yapar).
+
+## Kapsam dışı
+
+"Oturumunuz bitti" mesajı; giriş yapmış birini giriş sayfasından siparişlere yönlendirmek; yanlış
+girişte mesaj (ZEY-29); çıkış (ZEY-31); sipariş listesi (ZEY-32).
