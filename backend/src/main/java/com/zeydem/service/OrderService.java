@@ -96,8 +96,12 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id)));
     }
 
+    @Transactional(readOnly = true)
     public List<AdminOrderResponse> listPaid() {
-        return null;
+        return orderRepository.findByStatusOrderByCreatedAtDesc(OrderStatus.PAID).stream()
+                .map(order -> new AdminOrderResponse(order.getNumber(), order.getCreatedAt(),
+                        order.getCustomerName(), order.getTotal(), order.getStatus().name()))
+                .toList();
     }
 
     // The price comes from the product table, never from the request
