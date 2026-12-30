@@ -44,7 +44,8 @@ app/yonetim/        üretici ekranı, düz klasör (yonetim adreste); layout.tsx
                     fontları kurar, mağaza header'ı olmadan
   giris/            giriş sayfası; actions.ts'teki login, oturum numarasını zeydem_admin
                     çerezinde tutan Server Action (karar 008)
-  siparisler/       siparişler sayfası: çerezdeki numarayla GET /admin/me'ye sorar
+  siparisler/       siparişler sayfası: çerezdeki numarayla GET /admin/me'ye sorar; oturum yoksa
+                    giriş sayfasına yönlendirir
 src/components/     görsel React bileşenleri
 src/lib/            bileşenlerin paylaştığı düz fonksiyonlar ve tipler (biçimlendirme, Product, cart.ts'teki
                     sepet reducer'ı); React yok
