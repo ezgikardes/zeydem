@@ -124,9 +124,8 @@ Header'ı her sayfa kendisi çizer, çünkü kullanıcı adını yalnızca sipar
      backend kendisi bitirir.
    - **Secure yerelde neden çalışıyor:** tarayıcılar `http://localhost`'ta Secure çereze izin
      verir.
-3. **Başka her cevap, cevap yok ya da `JSESSIONID` yok:** çerez yok, yönlendirme yok;
-   `{ failed: true }` döner ve yalnızca durumu loglar, gönderdiği gövdeyi asla. Sayfa bunun için
-   henüz bir şey göstermez: mesaj ZEY-29'da.
+3. **Başka her cevap, cevap yok ya da `JSESSIONID` yok:** çerez yok, yönlendirme yok; hatanın
+   türünü döner (aşağıda, ZEY-29). Gönderdiği gövdeyi asla loglamaz.
 
 **`/yonetim/siparisler`** (sunucu sayfası):
 
@@ -149,8 +148,8 @@ flowchart TD
     G["G · <b>Next.js sunucusu</b> · siparişler sayfası<br/>Cookie: JSESSIONID=x7f3… ile GET /admin/me"]
     H["H · <b>Backend</b><br/>x7f3…'ü bellekte bulur<br/>200 {username} döner"]
     I["I · <b>Tarayıcı</b><br/>'Zeydem · Yönetim', kullanıcı adı, 'Siparişler'"]
-    X["X · <b>Backend</b> 401 döner<br/><b>Next.js sunucusu</b> · login { failed: true } döner"]
-    Y["Y · <b>Tarayıcı</b><br/>form kalır (mesaj ZEY-29'da)"]
+    X["X · <b>Backend</b> 401 döner<br/><b>Next.js sunucusu</b> · login hatanın türünü döner"]
+    Y["Y · <b>Tarayıcı</b><br/>form kalır, mesaj görünür (ZEY-29)"]
 
     A --> B --> C
     C -- doğru --> D --> E --> F --> G --> H --> I
@@ -180,7 +179,7 @@ her yenilemede açılır.
 - **Yanlış kullanıcı adı ya da şifre:** 401, ikisi için aynı cevap; form kalır.
 - **Boş bir alan:** tarayıcı durdurur (`required`); yine de gönderilirse, alanı adlandıran 400.
 - **Backend cevap vermiyor** (kapalı, ya da karar 009'daki zamanlayıcı durduysa uykuda): `BACKEND_TIMEOUT_MS`'ten sonra
-  `{ failed: true }`; form kalır.
+  form kalır, mesaj görünür (ZEY-29).
 - **Oturum bitmiş** (8 saat istek gelmemesi ya da backend yeniden başlaması): `/admin/me` 401 döner ve siparişler
   sayfası giriş sayfasına yönlendirir (ZEY-30).
 - **Bir ortam değişkeni eksik:** backend başlamaz; Render hatayı deploy logunda gösterir.
@@ -217,8 +216,8 @@ kullanırsa `LayerRulesTest` kırmızı olur.
 | F1 | backend `Set-Cookie: JSESSIONID=abc; Path=/; HttpOnly` ile 204 döner | `login` | `{ username, password }`'u JSON olarak `BACKEND_URL/admin/login`'e göndermiş |
 | F2 | F1 gibi | `login` | `zeydem_admin=abc` çerezi: httpOnly, secure, sameSite lax, path `/yonetim` |
 | F3 | F1 gibi | `login` | `/yonetim/siparisler`'e yönlendirir |
-| F4 | backend 401 döner | `login` | çerez yok, yönlendirme yok; `{ failed: true }` döner |
-| F5 | istek başarısız (cevap yok) | `login` | F4 gibi |
+| F4 | backend 401 döner | `login` | çerez yok, yönlendirme yok, log yok; `{ error: "credentials", username: "uretici" }` döner (ZEY-29) |
+| F5 | istek başarısız (cevap yok) | `login` | çerez yok, yönlendirme yok; `{ error: "unavailable", username: "uretici" }` döner; logda şifre yok (ZEY-29) |
 
 **Frontend, sayfalar:**
 
@@ -248,6 +247,85 @@ kullanırsa `LayerRulesTest` kırmızı olur.
 Yanlış girişte mesaj (ZEY-29); oturumsuzken giriş sayfasına yönlendirme (ZEY-30); çıkış (ZEY-31);
 sipariş listesi (ZEY-32); şifre değiştirme, deneme sınırı, ikinci hesap; oturumu backend yeniden
 başladıktan sonra da korumak (karar 008'deki A′).
+
+# ZEY-29: Üretici yanlış bilgi girerse hata mesajı görür
+
+Issue: #66 · Jira: ZEY-29 · Çizim: `docs/features/design/sketches/07-producer-login.png` ·
+Kontrat: değişmez (`POST /admin/login`, 400 ve 401)
+
+Giriş olmayınca form nedenini söyler: bilgi yanlış ya da şu an giriş yapılamıyor. Backend değişmez.
+
+## Arayüz
+
+**`login`** hatada şunu döner; başarıda ZEY-28'deki gibi yönlendirir:
+
+```ts
+type LoginState = { error?: "credentials" | "unavailable"; username?: string };
+```
+
+| Backend'in cevabı | `error` | Log | Formdaki mesaj |
+|---|---|---|---|
+| 401 | `credentials` | yok | "Kullanıcı adı ya da şifre yanlış." |
+| 400 | `credentials` | yok | aynı |
+| başka bir durum kodu, ya da `JSESSIONID`'siz 204 | `unavailable` | durum kodu | "Şu an giriş yapılamıyor, biraz sonra tekrar deneyin." |
+| cevap yok | `unavailable` | hata | aynı |
+
+- **Neden 400 de `credentials`:** yalnızca boşluktan oluşan bir değer tarayıcının `required`
+  kontrolünü geçer, backend'in `@NotBlank` kontrolünü geçmez. Üretici için bu da yanlış bilgidir.
+- `username` yazılan kullanıcı adıdır. Şifre cevapta hiç yoktur.
+
+**`LoginForm`:**
+
+- Mesaj çizimdeki gibi "Giriş yap" düğmesinin üstünde, `--error` renginde ve `role="alert"` ile
+  durur; ekran okuyucu görünür görünmez okur.
+- İstek sürerken mesaj kalkar. Böylece aynı hata ikinci kez gelince ekran okuyucu onu yeniden okur.
+- React, Server Action bitince formu sıfırlar: şifre boşalır. Kullanıcı adı alanı başlangıç
+  değerini `username`'den aldığı için yazılan ad kalır.
+
+## Değişmezler
+
+- Mesaj kullanıcı adının mı şifrenin mi yanlış olduğunu söylemez.
+- Şifre `login`'in cevabında ve loglarda görünmez.
+
+## Kontroller
+
+F4 ve F5 (ZEY-28) yeni cevaba göre güncellendi.
+
+**Frontend, `app/yonetim/giris/actions.test.ts`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F14 | backend 400 döner | `login` | F4 gibi |
+| F15 | backend 500 döner | `login` | F5'teki cevap; logda 500 var, şifre yok |
+| F16 | backend `JSESSIONID`'siz 204 döner | `login` | F5'teki cevap; çerez yok, yönlendirme yok |
+
+**Frontend, `src/components/LoginForm.test.tsx`** (`login` taklit; form doldurulup gönderilir):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F17 | – | form çizilir | mesaj (`alert`) yok |
+| F18 | `login` `credentials` döner | form gönderilir | `alert`: "Kullanıcı adı ya da şifre yanlış." |
+| F19 | `login` `unavailable` döner | form gönderilir | `alert`: "Şu an giriş yapılamıyor, biraz sonra tekrar deneyin." |
+| F20 | F18 gibi | form gönderilir | kullanıcı adı alanda kalır, şifre boş |
+| F21 | mesaj görünüyor | form yeniden gönderilir, `login` henüz bitmemiş | mesaj yok |
+
+F17 koddan önce de yeşildir: bugünkü davranışı korur.
+
+**Elle:**
+
+| # | Yap | Gör |
+|---|---|---|
+| L6 | canlıda yanlış şifreyle giriş yap | "Kullanıcı adı ya da şifre yanlış."; kullanıcı adı duruyor, şifre boş |
+| L7 | L6'dan sonra doğru şifreyi yaz | "Siparişler" |
+| L8 | yerelde backend'i kapat, giriş yap | "Şu an giriş yapılamıyor, biraz sonra tekrar deneyin." |
+
+## Hâlâ çalışmalı
+
+- F1–F3 ve F6; tarayıcı testi E3 (üretici giriş yapar).
+
+## Kapsam dışı
+
+Deneme sınırı; şifre sıfırlama; "oturumunuz bitti" mesajı; çıkış (ZEY-31).
 
 # ZEY-30: Giriş yapmamış biri siparişler sayfasını açamaz
 
