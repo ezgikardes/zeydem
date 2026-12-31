@@ -35,6 +35,36 @@
   border-top: 1px solid var(--line);
 }
 
+/* The containing block of the link's ::after, so the click area is exactly the row */
+.table tbody tr {
+  position: relative;
+}
+
+.table tbody tr:hover {
+  background: var(--bg);
+}
+
+.rowLink {
+  color: var(--brand);
+  text-decoration: underline;
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+/* Inset, because the scrolling box would cut off an outline outside the row */
+.rowLink:focus-visible::after {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
 .oneLine {
   white-space: nowrap;
 }

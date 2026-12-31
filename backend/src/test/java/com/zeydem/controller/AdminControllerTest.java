@@ -2,10 +2,12 @@ package com.zeydem.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import com.zeydem.domain.Order;
+import com.zeydem.domain.OrderLine;
 import com.zeydem.domain.OrderStatus;
 import com.zeydem.repository.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.skyscreamer.jsonassert.JSONAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -24,7 +26,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// B1–B11, B15 and B16 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
+// B1–B11, B15, B16 and B21–B24 of docs/features/admin/spec.md; a real server, because MockMvc has no session cookie
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)
@@ -203,10 +205,120 @@ class AdminControllerTest {
         assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
     }
 
+    @Test
+    void b21_aPaidOrderComesWithExactlyTheContractsFields() throws Exception {
+        Order order = newOrder(OrderStatus.PAID);
+        order.setTotal(new BigDecimal("640.00"));
+        OrderLine line = new OrderLine();
+        line.setOrder(order);
+        line.setProductId(3L);
+        line.setName("Çiğ Badem");
+        line.setAmount(new BigDecimal("500"));
+        line.setUnit("g");
+        line.setQuantity(2);
+        line.setUnitPrice(new BigDecimal("320.00"));
+        line.setLineTotal(new BigDecimal("640.00"));
+        order.getLines().add(line);
+        orderRepository.save(order);
+        try {
+            String session = sessionCookie(postLogin(RIGHT_LOGIN));
+
+            HttpResponse<String> response = getOrder(order.getNumber(), "Cookie", session);
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            // Strict: an extra field such as email or id fails; amounts must be strings
+            JSONAssert.assertEquals("""
+                    {"number": %d, "createdAt": "2026-11-03T11:20:00Z", "status": "PAID",
+                     "customerName": "Ad Soyad", "phone": "05321234567", "city": "Manisa",
+                     "district": "Yunusemre", "address": "Test Mah. 12. Sok. No 3",
+                     "lines": [{"name": "Çiğ Badem", "amount": 500, "unit": "g", "quantity": 2,
+                                "unitPrice": "320.00", "lineTotal": "640.00"}],
+                     "total": "640.00"}
+                    """.formatted(order.getNumber()), response.body(), true);
+        } finally {
+            orderRepository.deleteById(order.getId());
+        }
+    }
+
+    @Test
+    void b22_anUnpaidOrderAnswers404AsProblemDetail() throws Exception {
+        Order order = orderRepository.save(newOrder(OrderStatus.PENDING));
+        try {
+            String session = sessionCookie(postLogin(RIGHT_LOGIN));
+
+            HttpResponse<String> response = getOrder(order.getNumber(), "Cookie", session);
+
+            assertThat(response.statusCode()).isEqualTo(404);
+            assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                    type -> assertThat(type).startsWith("application/problem+json"));
+            Map<String, Object> problem = JsonPath.read(response.body(), "$");
+            // No detail: a path with no endpoint answers 404 too, but with one
+            assertThat(problem).containsEntry("title", "Not Found").containsEntry("status", 404)
+                    .doesNotContainKey("detail");
+        } finally {
+            orderRepository.deleteById(order.getId());
+        }
+    }
+
+    @Test
+    void b23_anOrderWithoutASessionAnswers401AsProblemDetail() throws Exception {
+        Order order = orderRepository.save(newOrder(OrderStatus.PAID));
+        try {
+            HttpResponse<String> response = getOrder(order.getNumber());
+
+            assertThat(response.statusCode()).isEqualTo(401);
+            assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                    type -> assertThat(type).startsWith("application/problem+json"));
+            Map<String, Object> problem = JsonPath.read(response.body(), "$");
+            assertThat(problem).containsEntry("title", "Unauthorized").containsEntry("status", 401);
+        } finally {
+            orderRepository.deleteById(order.getId());
+        }
+    }
+
+    @Test
+    void b24_theCustomersDetailsNeverReachTheLog(CapturedOutput output) throws Exception {
+        // Values no other test uses, so a match can only come from these two requests
+        Order paid = orderRepository.save(withLogMarkers(newOrder(OrderStatus.PAID)));
+        Order pending = orderRepository.save(withLogMarkers(newOrder(OrderStatus.PENDING)));
+        try {
+            String session = sessionCookie(postLogin(RIGHT_LOGIN));
+
+            assertThat(getOrder(paid.getNumber(), "Cookie", session).statusCode()).isEqualTo(200);
+            assertThat(getOrder(pending.getNumber(), "Cookie", session).statusCode()).isEqualTo(404);
+
+            assertThat(output.getAll())
+                    .doesNotContain("Kayıtsız Müşteri", "05009990024", "Gizlilik Sok. No 2424");
+        } finally {
+            orderRepository.deleteById(paid.getId());
+            orderRepository.deleteById(pending.getId());
+        }
+    }
+
+    private Order withLogMarkers(Order order) {
+        order.setCustomerName("Kayıtsız Müşteri");
+        order.setPhone("05009990024");
+        order.setAddress("Gizlilik Sok. No 2424");
+        return order;
+    }
+
+    private HttpResponse<String> getOrder(Long number, String... headers) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(
+                URI.create("http://localhost:" + port + "/admin/orders/" + number)).GET();
+        if (headers.length > 0) {
+            request.headers(headers);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     private Order savePaidOrder() {
+        return orderRepository.save(newOrder(OrderStatus.PAID));
+    }
+
+    private Order newOrder(OrderStatus status) {
         Order order = new Order();
         order.setNumber(orderRepository.nextNumber());
-        order.setStatus(OrderStatus.PAID);
+        order.setStatus(status);
         order.setCustomerName("Ad Soyad");
         order.setPhone("05321234567");
         order.setEmail("ad@ornek.com");
@@ -215,7 +327,7 @@ class AdminControllerTest {
         order.setAddress("Test Mah. 12. Sok. No 3");
         order.setTotal(new BigDecimal("3040.00"));
         order.setCreatedAt(Instant.parse("2026-11-03T11:20:00Z"));
-        return orderRepository.save(order);
+        return order;
     }
 
     private HttpResponse<String> getOrders(String... headers) throws Exception {

@@ -638,3 +638,169 @@ verir; bekledikleri değişmez.
 ## Kapsam dışı
 
 Sipariş detayı ve satıra tıklamak (ZEY-33); arama, filtre, sayfalama; ödeme anını saklamak.
+
+# ZEY-33: Üretici bir siparişin detayını görür
+
+Issue: #72 · Jira: ZEY-33 · Çizim: `docs/features/design/sketches/09-order-detail.png` · Kontrat:
+`contracts/openapi.yaml`'da `GET /admin/orders/{number}`
+
+Üretici listede bir siparişe tıklar ve `/yonetim/siparisler/1028`'de paketi hazırlamak için
+gerekenleri görür: ürünler, toplam, müşterinin adı, telefonu ve adresi. Sipariş yoksa ya da
+ödenmemişse "Sipariş bulunamadı" yazar.
+
+## Arayüz
+
+### Backend
+
+**`GET /admin/orders/{number}`**, `AdminController`'da; işi `OrderService` yapar:
+
+```json
+{
+  "number": 1028,
+  "createdAt": "2026-11-03T11:20:00Z",
+  "status": "PAID",
+  "customerName": "Ad Soyad",
+  "phone": "05321234567",
+  "city": "Manisa",
+  "district": "Yunusemre",
+  "address": "Atatürk Mah. 12. Sok. No 3",
+  "lines": [
+    {
+      "name": "Çiğ Badem",
+      "amount": 500,
+      "unit": "g",
+      "quantity": 2,
+      "unitPrice": "320.00",
+      "lineTotal": "640.00"
+    }
+  ],
+  "total": "640.00"
+}
+```
+
+- **404, üç durumda aynı cevap:** numara bilinmiyor, sipariş ödenmemiş ya da adresteki değer sayı
+  değil.
+- **Oturum yoksa 401:** `SecurityConfig` değişmez.
+- **Neden yeni bir DTO:** mağazanın `OrderResponse`'unu oturumsuz `/orders/{id}` döner; müşteri
+  bilgisi oraya hiç girmemelidir. Ürün satırları aynı `OrderLineResponse`'tur.
+- **E-posta yoktur:** paketi hazırlamak için gerekmez.
+
+### Frontend
+
+| Dosya | Ne yapar |
+|---|---|
+| `app/yonetim/siparisler/[no]/page.tsx` | siparişi çeker, `OrderDetail`'e verir |
+| `app/yonetim/siparisler/[no]/not-found.tsx` | "Sipariş bulunamadı" ve "← Siparişler" |
+| `src/components/OrderDetail.tsx` | Müşteri ve Ürünler kutuları; veri çekmez |
+| `src/components/OrderList.tsx` | her satır siparişin sayfasına gider |
+| `src/lib/askAsProducer.ts` | oturumlu istek, liste sayfasından buraya taşınır |
+| `src/lib/order.ts` | `AdminOrderDetail` tipi; "Ödendi" adı da buraya taşınır |
+| `src/lib/format.ts` | `formatPhone`: "05321234567" → "0532 123 45 67" |
+
+**`/yonetim/siparisler/[no]`** liste sayfası gibi önce `/admin/me`'ye, sonra siparişe sorar. 401
+giriş sayfasına yönlendirir. Siparişin 404'ü "Sipariş bulunamadı" sayfasını açar; başka her hata
+fırlatılır, "bulunamadı" gibi görünmez. Liste isteğinin ya da `/admin/me`'nin 404'ü de hatadır.
+Adrese elle `a%20b` ya da `..%2Fme` gibi özel karakterli bir değer yazılırsa backend isteği
+controller'a ulaşmadan 400 ile reddeder; üretici hata sayfası görür. Hiçbir bağlantı böyle bir adrese
+gitmediği için ayrıca ele alınmaz.
+
+**`OrderDetail`** çizimdeki gibidir: "← Siparişler", "Sipariş 1028", tarih (Türkiye saatiyle),
+"Ödendi"; Müşteri kutusunda ad, telefon, açık adres, "İlçe / İl"; Ürünler kutusunda her satır
+"Çiğ Badem 500 g × 2" ve satır toplamı, en altta toplam. Tutarlar backend'den gelir, sayfada
+hesaplanmaz. Adresteki satır sonları korunur. Telefonda kutular alt alta gelir.
+
+**`OrderList`:** bağlantı sipariş numarasındadır ve altı çizilidir; tıklanan alanı CSS ile bütün satıra yayılır.
+Böylece JavaScript gerekmez, klavye ve ekran okuyucu satır başına tek bir bağlantı görür.
+
+**Bulunamadı sayfasının** header'ında kullanıcı adı ve "Çıkış yap" yoktur, çünkü Next.js bu sayfaya
+veri vermez; listeye dönünce ikisi de görünür.
+
+## Akış
+
+```mermaid
+flowchart TD
+    A["<b>Tarayıcı</b><br/>üretici listede bir satıra tıklar"]
+    B["<b>Next.js sunucusu</b> · sipariş sayfası<br/>GET /admin/me, sonra GET /admin/orders/1028"]
+    C["<b>Backend</b> · OrderService<br/>numarası bu olan PAID sipariş"]
+    D["<b>Next.js sunucusu</b> · OrderDetail<br/>Müşteri ve Ürünler kutularını çizer"]
+    E["<b>Tarayıcı</b><br/>sipariş detayı"]
+    F["<b>Tarayıcı</b><br/>giriş sayfası"]
+    G["<b>Tarayıcı</b><br/>'Sipariş bulunamadı'"]
+
+    A --> B --> C --> D --> E
+    B -- "çerez yok ya da 401" --> F
+    C -- "404" --> G
+```
+
+## Değişmezler
+
+- Oturumu olmayan biri hiçbir müşteri bilgisini göremez.
+- Mağazanın `/orders/{id}` cevabı ve `/admin/orders` listesi değişmez; ikisinde de telefon ve adres
+  yoktur.
+- Müşterinin adı, telefonu ve adresi ne backend'in ne Next.js sunucusunun log'una yazılır.
+
+## Kontroller
+
+**Backend, `OrderServiceTest`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B17 | iki ürünlü, ödenmiş bir sipariş | numarasıyla istenir | ad, telefon, il, ilçe, adres, iki satır ve toplam kayıttaki gibi |
+| B18 | ödenmemiş bir sipariş | numarasıyla istenir | `OrderNotFoundException` |
+| B19 | bu numarada sipariş yok | istenir | `OrderNotFoundException` |
+| B20 | numara yerine "abc" | istenir | `OrderNotFoundException` |
+
+**Backend, `AdminControllerTest`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| B21 | giriş yapılmış, ödenmiş bir sipariş var | `GET /admin/orders/{number}` | 200; tam olarak örnekteki alanlar, tutarlar metin; e-posta ve `id` yok |
+| B22 | giriş yapılmış, sipariş ödenmemiş | `GET /admin/orders/{number}` | 404 ProblemDetail |
+| B23 | oturum yok | `GET /admin/orders/{number}` | 401 ProblemDetail |
+| B24 | B21 ve B22'deki istekler | log okunur | müşterinin adı, telefonu ve adresi yok |
+
+**Frontend, `app/yonetim/siparisler/[no]/page.test.tsx`** (`zeydem_admin=abc` çerezi var;
+`/admin/me` 200 döner; adresteki numara 1028):
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F38 | backend siparişi döner | sayfa çizilir | `/admin/orders/1028`'i `Cookie: JSESSIONID=abc` ve `no-store` ile çağırmış; "Sipariş 1028" başlığı, header'da kullanıcı adı |
+| F39 | çerez yok | sayfa çizilir | `/yonetim/giris`'e yönlendirir; backend'e istek yok |
+| F40 | sipariş isteği 401 döner | sayfa çizilir | `/yonetim/giris`'e yönlendirir |
+| F41 | sipariş isteği 404 döner | sayfa çizilir | `notFound` çağrılır |
+| F42 | sipariş isteği 500 döner | sayfa çizilir | hata fırlatır; yönlendirme ve `notFound` yok |
+| F43 | `/admin/me` 404 döner | sayfa çizilir | hata fırlatır; `notFound` yok |
+| F44 | adresteki değer `../me` | sayfa çizilir | istek `/admin/orders/..%2Fme`'ye gider |
+
+**Frontend, bileşenler ve `format.test.ts`:**
+
+| # | Durum | Ne yapılır | Ne beklenir |
+|---|---|---|---|
+| F45 | iki ürünlü bir sipariş | `OrderDetail` çizilir | "3 Kas 2026 14:20", "Ödendi", ad, "0532 123 45 67", açık adres, "Yunusemre / Manisa"; "Çiğ Badem 500 g × 2" ve "640,00 TL"; toplam |
+| F46 | aynı sipariş | `OrderDetail` çizilir | "← Siparişler" `/yonetim/siparisler`'e gider |
+| F47 | – | bulunamadı sayfası çizilir | "Sipariş bulunamadı" başlığı; "← Siparişler" `/yonetim/siparisler`'e gider |
+| F48 | iki sipariş | `OrderList` çizilir | her satırda tek bağlantı; ilki `/yonetim/siparisler/1028`'e gider |
+| F49 | `05321234567` | `formatPhone` | "0532 123 45 67" |
+
+B19, B20, B23, B24 ve F39 gibi bazı kontroller boş iskelette de yeşil olabilir; bunlar kodun
+bozmaması gereken davranışı korur.
+
+**Tarayıcı testi:** E7, `docs/features/browser-tests/spec.md` içinde.
+
+**Elle, canlıda:**
+
+| # | Yap | Gör |
+|---|---|---|
+| L15 | giriş yap, listede bir siparişin tarihine tıkla | siparişin detayı; ürünler, telefon ve adres doğru |
+| L16 | `/yonetim/siparisler/999999`'u aç | "Sipariş bulunamadı" |
+| L17 | çıkış yap, bir siparişin adresini doğrudan aç | giriş sayfası |
+| L18 | detayı telefonda aç | kutular alt alta, sayfa yana kaymıyor |
+
+## Hâlâ çalışmalı
+
+- B1–B16, F1–F37; tarayıcı testleri E1–E6.
+
+## Kapsam dışı
+
+"Kargoya verildi" işaretlemek; müşterinin e-postasını göstermek; siparişi düzenlemek ya da iptal
+etmek.

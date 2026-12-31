@@ -4,6 +4,7 @@ import com.zeydem.domain.Order;
 import com.zeydem.domain.OrderLine;
 import com.zeydem.domain.OrderStatus;
 import com.zeydem.domain.Product;
+import com.zeydem.dto.AdminOrderDetailResponse;
 import com.zeydem.dto.AdminOrderResponse;
 import com.zeydem.dto.CustomerRequest;
 import com.zeydem.dto.MobilePhoneValidator;
@@ -104,6 +105,21 @@ public class OrderService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public AdminOrderDetailResponse getPaid(String number) {
+        long parsed;
+        try {
+            parsed = Long.parseLong(number);
+        } catch (NumberFormatException notANumber) {
+            throw new OrderNotFoundException(number);
+        }
+        Order order = orderRepository.findByNumberAndStatus(parsed, OrderStatus.PAID)
+                .orElseThrow(() -> new OrderNotFoundException(number));
+        return new AdminOrderDetailResponse(order.getNumber(), order.getCreatedAt(),
+                order.getStatus().name(), order.getCustomerName(), order.getPhone(), order.getCity(),
+                order.getDistrict(), order.getAddress(), toLineResponses(order), order.getTotal());
+    }
+
     // The price comes from the product table, never from the request
     private static OrderLine toLine(Product product, int quantity) {
         OrderLine line = new OrderLine();
@@ -129,11 +145,14 @@ public class OrderService {
 
     private static OrderResponse toResponse(Order order) {
         return new OrderResponse(order.getId(), order.getNumber(), order.getStatus().name(),
-                order.getLines().stream()
-                        .map(line -> new OrderLineResponse(line.getName(), line.getAmount(),
-                                line.getUnit(), line.getQuantity(), line.getUnitPrice(),
-                                line.getLineTotal()))
-                        .toList(),
-                order.getTotal());
+                toLineResponses(order), order.getTotal());
+    }
+
+    private static List<OrderLineResponse> toLineResponses(Order order) {
+        return order.getLines().stream()
+                .map(line -> new OrderLineResponse(line.getName(), line.getAmount(),
+                        line.getUnit(), line.getQuantity(), line.getUnitPrice(),
+                        line.getLineTotal()))
+                .toList();
     }
 }

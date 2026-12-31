@@ -1,5 +1,6 @@
 package com.zeydem.controller;
 
+import com.zeydem.dto.AdminOrderDetailResponse;
 import com.zeydem.dto.AdminOrderResponse;
 import com.zeydem.dto.AdminResponse;
 import com.zeydem.dto.LoginRequest;
@@ -18,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -59,6 +61,11 @@ public class AdminController {
     @GetMapping("/orders")
     public List<AdminOrderResponse> orders() {
         return orderService.listPaid();
+    }
+
+    @GetMapping("/orders/{number}")
+    public AdminOrderDetailResponse order(@PathVariable String number) {
+        return orderService.getPaid(number);
     }
 
     @GetMapping("/me")
