@@ -700,13 +700,16 @@ gerekenleri görür: ürünler, toplam, müşterinin adı, telefonu ve adresi. S
 **`/yonetim/siparisler/[no]`** liste sayfası gibi önce `/admin/me`'ye, sonra siparişe sorar. 401
 giriş sayfasına yönlendirir. Siparişin 404'ü "Sipariş bulunamadı" sayfasını açar; başka her hata
 fırlatılır, "bulunamadı" gibi görünmez. Liste isteğinin ya da `/admin/me`'nin 404'ü de hatadır.
+Adrese elle `a%20b` ya da `..%2Fme` gibi özel karakterli bir değer yazılırsa backend isteği
+controller'a ulaşmadan 400 ile reddeder; üretici hata sayfası görür. Hiçbir bağlantı böyle bir adrese
+gitmediği için ayrıca ele alınmaz.
 
 **`OrderDetail`** çizimdeki gibidir: "← Siparişler", "Sipariş 1028", tarih (Türkiye saatiyle),
 "Ödendi"; Müşteri kutusunda ad, telefon, açık adres, "İlçe / İl"; Ürünler kutusunda her satır
 "Çiğ Badem 500 g × 2" ve satır toplamı, en altta toplam. Tutarlar backend'den gelir, sayfada
 hesaplanmaz. Adresteki satır sonları korunur. Telefonda kutular alt alta gelir.
 
-**`OrderList`:** bağlantı sipariş numarasındadır, tıklanan alanı CSS ile bütün satıra yayılır.
+**`OrderList`:** bağlantı sipariş numarasındadır ve altı çizilidir; tıklanan alanı CSS ile bütün satıra yayılır.
 Böylece JavaScript gerekmez, klavye ve ekran okuyucu satır başına tek bir bağlantı görür.
 
 **Bulunamadı sayfasının** header'ında kullanıcı adı ve "Çıkış yap" yoktur, çünkü Next.js bu sayfaya
