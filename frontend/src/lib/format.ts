@@ -31,7 +31,6 @@ export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso));
 }
 
-// ZEY-33: not written yet
 export function formatPhone(phone: string): string {
-  return phone;
+  return phone.replace(/^(\d{4})(\d{3})(\d{2})(\d{2})$/, "$1 $2 $3 $4");
 }

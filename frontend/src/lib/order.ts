@@ -7,6 +7,9 @@ export type AdminOrder = {
   status: "PAID";
 };
 
+// What the producer reads for a status, in the list and on the order's page.
+export const statusNames: Record<AdminOrder["status"], string> = { PAID: "Ödendi" };
+
 // One order as GET /admin/orders/{number} sends it.
 export type AdminOrderDetail = {
   number: number;

@@ -1,0 +1,107 @@
+.main {
+  padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 48px);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 8px 0 4px;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 32px;
+  margin: 0 0 32px;
+  font-size: 15px;
+}
+
+.date {
+  color: var(--sage-deep);
+}
+
+.status {
+  padding: 4px 16px;
+  border: 1px solid var(--sage);
+  border-radius: 6px;
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 32px;
+}
+
+/* A long name or address without spaces must break inside the box */
+.box {
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.boxTitle {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.text {
+  margin: 0 0 16px;
+}
+
+/* The customer's own line breaks are part of the address */
+.address {
+  display: block;
+  white-space: pre-line;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  font-size: 15px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.money {
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .boxes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

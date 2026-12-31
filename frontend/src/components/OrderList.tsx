@@ -1,8 +1,7 @@
-import type { AdminOrder } from "../lib/order";
+import Link from "next/link";
+import { statusNames, type AdminOrder } from "../lib/order";
 import { formatDateTime, formatPrice } from "../lib/format";
 import styles from "./OrderList.module.css";
-
-const statusNames: Record<AdminOrder["status"], string> = { PAID: "Ödendi" };
 
 export default function OrderList({ orders }: { orders: AdminOrder[] }) {
   if (orders.length === 0) {
@@ -24,7 +23,11 @@ export default function OrderList({ orders }: { orders: AdminOrder[] }) {
         <tbody>
           {orders.map((order) => (
             <tr key={order.number}>
-              <td>{order.number}</td>
+              <td>
+                <Link className={styles.rowLink} href={`/yonetim/siparisler/${order.number}`}>
+                  {order.number}
+                </Link>
+              </td>
               <td className={styles.oneLine}>{formatDateTime(order.createdAt)}</td>
               <td>{order.customerName}</td>
               <td className={styles.oneLine}>{formatPrice(order.total)}</td>
