@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import OrderList from "./OrderList";
 import type { AdminOrder } from "../lib/order";
 
-// F33 and F34 of docs/features/admin/spec.md; the second order is newer, so sorting here would fail
+// F33, F34 and F48 of docs/features/admin/spec.md; the second order is newer, so sorting here would fail
 const orders: AdminOrder[] = [
   {
     number: 1028,
@@ -43,6 +43,15 @@ describe("OrderList", () => {
     ]);
     expect(within(second).getAllByRole("cell")[0]).toHaveTextContent("1031");
     expect(rest).toHaveLength(0);
+  });
+
+  it("F48: gives each row one link, to the order's page", () => {
+    render(<OrderList orders={orders} />);
+
+    const [, first, second] = screen.getAllByRole("row");
+    expect(within(first).getAllByRole("link")).toHaveLength(1);
+    expect(within(second).getAllByRole("link")).toHaveLength(1);
+    expect(within(first).getByRole("link")).toHaveAttribute("href", "/yonetim/siparisler/1028");
   });
 
   it('F34: says "Henüz sipariş yok" and draws no table when there is no order', () => {

@@ -1,13 +1,18 @@
 package com.zeydem.service;
 
 import com.zeydem.domain.Order;
+import com.zeydem.domain.OrderLine;
 import com.zeydem.domain.OrderStatus;
+import com.zeydem.dto.AdminOrderDetailResponse;
 import com.zeydem.dto.AdminOrderResponse;
 import com.zeydem.dto.CustomerRequest;
 import com.zeydem.dto.OrderLineRequest;
+import com.zeydem.dto.OrderLineResponse;
 import com.zeydem.dto.PlaceOrderRequest;
 import com.zeydem.dto.PlacedOrderResponse;
 import com.zeydem.repository.OrderRepository;
+import jakarta.persistence.EntityManager;
+import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,11 +26,12 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// What OrderService asks the payment gateway for, and B12–B14 of docs/features/admin/spec.md
+// What OrderService asks the payment gateway for, and B12–B14 and B17–B20 of docs/features/admin/spec.md
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -36,6 +42,9 @@ class OrderServiceTest {
 
     @Autowired
     OrderRepository orderRepository;
+
+    @Autowired
+    EntityManager entityManager;
 
     @MockitoBean
     PaymentGateway paymentGateway;
@@ -86,6 +95,76 @@ class OrderServiceTest {
         saveOrder(OrderStatus.PENDING, "2026-11-01T10:00:00Z");
 
         assertThat(orderService.listPaid()).isEmpty();
+    }
+
+    @Test
+    void b17_aPaidOrderComesWithItsCustomerLinesAndTotal() {
+        Order order = saveOrder(OrderStatus.PAID, "2026-11-03T11:20:00Z");
+        order.setTotal(new BigDecimal("1090.00"));
+        addLine(order, 1L, "Natürel Sızma Zeytinyağı", "1", "L", 1, "450.00", "450.00");
+        addLine(order, 3L, "Çiğ Badem", "500", "g", 2, "320.00", "640.00");
+        // Cleared, so the answer is read from the database and not from the object saved above
+        entityManager.flush();
+        entityManager.clear();
+
+        AdminOrderDetailResponse found = orderService.getPaid(String.valueOf(order.getNumber()));
+
+        assertThat(found).isNotNull();
+        assertThat(found.number()).isEqualTo(order.getNumber());
+        assertThat(found.createdAt()).isEqualTo(Instant.parse("2026-11-03T11:20:00Z"));
+        assertThat(found.status()).isEqualTo("PAID");
+        assertThat(found.customerName()).isEqualTo("Ad Soyad");
+        assertThat(found.phone()).isEqualTo("05321234567");
+        assertThat(found.city()).isEqualTo("Manisa");
+        assertThat(found.district()).isEqualTo("Yunusemre");
+        assertThat(found.address()).isEqualTo("Test Mah. 12. Sok. No 3");
+        assertThat(found.total()).isEqualByComparingTo("1090.00");
+        // Compared by value: the database gives 500 back as 500.00
+        assertThat(found.lines())
+                .usingRecursiveFieldByFieldElementComparator(RecursiveComparisonConfiguration.builder()
+                        .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+                        .build())
+                .containsExactlyInAnyOrder(
+                        new OrderLineResponse("Natürel Sızma Zeytinyağı", new BigDecimal("1"), "L", 1,
+                                new BigDecimal("450.00"), new BigDecimal("450.00")),
+                        new OrderLineResponse("Çiğ Badem", new BigDecimal("500"), "g", 2,
+                                new BigDecimal("320.00"), new BigDecimal("640.00")));
+    }
+
+    @Test
+    void b18_anUnpaidOrderIsNotFound() {
+        Order order = saveOrder(OrderStatus.PENDING, "2026-11-03T11:20:00Z");
+
+        assertThatThrownBy(() -> orderService.getPaid(String.valueOf(order.getNumber())))
+                .isInstanceOf(OrderNotFoundException.class);
+    }
+
+    @Test
+    void b19_anUnknownNumberIsNotFound() {
+        deleteAllOrders();
+
+        assertThatThrownBy(() -> orderService.getPaid("999999999"))
+                .isInstanceOf(OrderNotFoundException.class);
+    }
+
+    @Test
+    void b20_aValueThatIsNotANumberIsNotFound() {
+        assertThatThrownBy(() -> orderService.getPaid("abc"))
+                .isInstanceOf(OrderNotFoundException.class);
+    }
+
+    private void addLine(Order order, Long productId, String name, String amount, String unit,
+                         int quantity, String unitPrice, String lineTotal) {
+        OrderLine line = new OrderLine();
+        line.setOrder(order);
+        line.setProductId(productId);
+        line.setName(name);
+        line.setAmount(new BigDecimal(amount));
+        line.setUnit(unit);
+        line.setQuantity(quantity);
+        line.setUnitPrice(new BigDecimal(unitPrice));
+        line.setLineTotal(new BigDecimal(lineTotal));
+        order.getLines().add(line);
     }
 
     // Earlier browser tests leave paid orders in zeydem_test; the rollback brings them back

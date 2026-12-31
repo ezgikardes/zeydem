@@ -30,3 +30,8 @@ export function formatAmount(amount: number, unit: string): string {
 export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso));
 }
+
+// ZEY-33: not written yet
+export function formatPhone(phone: string): string {
+  return phone;
+}

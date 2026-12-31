@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { fakePaymentPage } from "./fakePayment";
 import { step } from "./step";
 
-// One bottle in the cart and the form filled, up to the fake payment page (E1, E2, E6)
+// One bottle in the cart and the form filled, up to the fake payment page (E1, E2, E6, E7)
 export async function goToPayment(page: Page) {
   await fakePaymentPage(page);
 

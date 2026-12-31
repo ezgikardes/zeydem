@@ -4,6 +4,7 @@ import com.zeydem.domain.Order;
 import com.zeydem.domain.OrderLine;
 import com.zeydem.domain.OrderStatus;
 import com.zeydem.domain.Product;
+import com.zeydem.dto.AdminOrderDetailResponse;
 import com.zeydem.dto.AdminOrderResponse;
 import com.zeydem.dto.CustomerRequest;
 import com.zeydem.dto.MobilePhoneValidator;
@@ -102,6 +103,12 @@ public class OrderService {
                 .map(order -> new AdminOrderResponse(order.getNumber(), order.getCreatedAt(),
                         order.getCustomerName(), order.getTotal(), order.getStatus().name()))
                 .toList();
+    }
+
+    // ZEY-33: not written yet
+    @Transactional(readOnly = true)
+    public AdminOrderDetailResponse getPaid(String number) {
+        return null;
     }
 
     // The price comes from the product table, never from the request
