@@ -105,10 +105,19 @@ public class OrderService {
                 .toList();
     }
 
-    // ZEY-33: not written yet
     @Transactional(readOnly = true)
     public AdminOrderDetailResponse getPaid(String number) {
-        return null;
+        long parsed;
+        try {
+            parsed = Long.parseLong(number);
+        } catch (NumberFormatException notANumber) {
+            throw new OrderNotFoundException(number);
+        }
+        Order order = orderRepository.findByNumberAndStatus(parsed, OrderStatus.PAID)
+                .orElseThrow(() -> new OrderNotFoundException(number));
+        return new AdminOrderDetailResponse(order.getNumber(), order.getCreatedAt(),
+                order.getStatus().name(), order.getCustomerName(), order.getPhone(), order.getCity(),
+                order.getDistrict(), order.getAddress(), toLineResponses(order), order.getTotal());
     }
 
     // The price comes from the product table, never from the request
@@ -136,11 +145,14 @@ public class OrderService {
 
     private static OrderResponse toResponse(Order order) {
         return new OrderResponse(order.getId(), order.getNumber(), order.getStatus().name(),
-                order.getLines().stream()
-                        .map(line -> new OrderLineResponse(line.getName(), line.getAmount(),
-                                line.getUnit(), line.getQuantity(), line.getUnitPrice(),
-                                line.getLineTotal()))
-                        .toList(),
-                order.getTotal());
+                toLineResponses(order), order.getTotal());
+    }
+
+    private static List<OrderLineResponse> toLineResponses(Order order) {
+        return order.getLines().stream()
+                .map(line -> new OrderLineResponse(line.getName(), line.getAmount(),
+                        line.getUnit(), line.getQuantity(), line.getUnitPrice(),
+                        line.getLineTotal()))
+                .toList();
     }
 }

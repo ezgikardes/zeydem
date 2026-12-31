@@ -1,9 +1,9 @@
 package com.zeydem.service;
 
-// No order has this id, or the id is not a UUID at all
+// One answer for unknown, unpaid and malformed, so it does not reveal whether an order exists
 public class OrderNotFoundException extends RuntimeException {
 
-    public OrderNotFoundException(String id) {
-        super("No order with id " + id);
+    public OrderNotFoundException(String idOrNumber) {
+        super("No order found for " + idOrNumber);
     }
 }
