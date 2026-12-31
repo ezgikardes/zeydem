@@ -356,6 +356,55 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /admin/orders/{number}:
+    get:
+      summary: One paid order, with what the producer needs to pack and send it
+      description: >
+        The number is the sequential one from the list. An unknown number, an order that is not
+        paid and a value that is not a number all get the same 404. The answer carries customer
+        details, so it is never logged.
+      operationId: getPaidOrder
+      security:
+        - adminSession: []
+      parameters:
+        - name: number
+          in: path
+          required: true
+          description: The order's number. Something that is not a number is simply not found.
+          schema:
+            type: string
+          example: '1028'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+              example:
+                number: 1028
+                createdAt: '2026-11-03T11:20:00Z'
+                status: PAID
+                customerName: Ad Soyad
+                phone: '05321234567'
+                city: Manisa
+                district: Yunusemre
+                address: Atatürk Mah. 12. Sok. No 3
+                lines:
+                  - name: Çiğ Badem
+                    amount: 500
+                    unit: g
+                    quantity: 2
+                    unitPrice: '320.00'
+                    lineTotal: '640.00'
+                total: '640.00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /health:
     get:
       summary: The backend is up
@@ -622,6 +671,39 @@ components:
         status:
           type: string
           enum: [PAID]
+
+    AdminOrderDetail:
+      type: object
+      additionalProperties: false
+      description: >
+        One paid order as the producer sees it, with the customer's phone and address. No email:
+        packing the order does not need it.
+      required: [number, createdAt, status, customerName, phone, city, district, address, lines, total]
+      properties:
+        number:
+          $ref: '#/components/schemas/Order/properties/number'
+        createdAt:
+          $ref: '#/components/schemas/AdminOrder/properties/createdAt'
+        status:
+          $ref: '#/components/schemas/AdminOrder/properties/status'
+        customerName:
+          $ref: '#/components/schemas/AdminOrder/properties/customerName'
+        phone:
+          type: string
+          pattern: '^05[0-9]{9}$'
+          description: The mobile number as it is saved, without spaces.
+        city:
+          $ref: '#/components/schemas/Customer/properties/city'
+        district:
+          $ref: '#/components/schemas/Customer/properties/district'
+        address:
+          type: string
+          minLength: 1
+          description: Street address. May hold line breaks, which are shown.
+        lines:
+          $ref: '#/components/schemas/Order/properties/lines'
+        total:
+          $ref: '#/components/schemas/Product/properties/price'
 
     LoginRequest:
       type: object
