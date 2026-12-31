@@ -47,6 +47,8 @@ app/yonetim/        üretici ekranı, düz klasör (yonetim adreste); layout.tsx
                     çerezinde tutan Server Action (karar 008)
   siparisler/       siparişler sayfası: çerezdeki numarayla GET /admin/me'ye, sonra GET /admin/orders'a
                     sorar, listeyi OrderList çizer; oturum yoksa giriş sayfasına yönlendirir
+  siparisler/[no]/  tek siparişin sayfası: aynı oturumla GET /admin/orders/{number}'a sorar, OrderDetail
+                    çizer; 404'te not-found.tsx. İki sayfanın isteği src/lib/askAsProducer.ts'te
 src/components/     görsel React bileşenleri
 src/lib/            bileşenlerin paylaştığı düz fonksiyonlar ve tipler (biçimlendirme, Product, cart.ts'teki
                     sepet reducer'ı); React yok
