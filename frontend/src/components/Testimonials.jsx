@@ -45,14 +45,14 @@ export default function Testimonials() {
                         {/* 2 */}
                         <article className="quote-card">
                             <div className="q-avatar">
-                                <img className="avatar" src={customer3.src} alt="Tayfun Eren" />
+                                <img className="avatar" src={customer3.src} alt="Murat Eren" />
                             </div>
                             <div className="q-textwrap">
                                 <p className="q-text">
                                     Aslında çok zeytinyağı seven birisi değildim ama bu başka. Diğerlerini unuttum diyebilirim.
                                 </p>
                             </div>
-                            <div className="q-sign">— Tayfun Eren</div>
+                            <div className="q-sign">— Murat Eren</div>
                         </article>
 
                         {/* 3 */}
@@ -71,14 +71,14 @@ export default function Testimonials() {
                         {/* 4 */}
                         <article className="quote-card">
                             <div className="q-avatar">
-                                <img className="avatar" src={customer2.src} alt="Mert Kaptanoğlu" />
+                                <img className="avatar" src={customer2.src} alt="Mert Tevetoğlu" />
                             </div>
                             <div className="q-textwrap">
                                 <p className="q-text">
                                     1 litreyle başladık. Artık depoluyoruz. Markettekilerle fark çok bariz.
                                 </p>
                             </div>
-                            <div className="q-sign">— Mert Kaptanoğlu</div>
+                            <div className="q-sign">— Mert Tevetoğlu</div>
                         </article>
                     </div>
                 </div>
